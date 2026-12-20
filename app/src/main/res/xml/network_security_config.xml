@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'Editor in rete: niente http in chiaro, solo certificati di sistema.
+     Un'eccezione sola: la consegna della Box arriva UNA volta dal PC via cavo (adb reverse) su http://127.0.0.1
+     (ReteBox.URL_CONSEGNA). La Box stessa è SFTP, che questa regola non tocca: lì vale l'impronta consegnata (BoxFile). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

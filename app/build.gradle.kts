@@ -11,7 +11,6 @@ plugins {
 val signingFile = rootProject.file(".signing/keystore.properties")
 val signingProps: Properties? = if (signingFile.exists()) Properties().apply { signingFile.inputStream().use { load(it) } } else null
 
-val media3 = "1.11.1"
 
 android {
     namespace = "com.the151universe.art"
@@ -21,8 +20,8 @@ android {
         applicationId = "com.the151universe.art"
         minSdk = 26
         targetSdk = 36
-        versionCode = 62
-        versionName = "0.46.1"
+        versionCode = 81
+        versionName = "0.64.1"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
@@ -55,7 +54,8 @@ android {
     }
 
     packaging {
-        resources.excludes += listOf("META-INF/*.version", "DebugProbesKt.bin")
+        // META-INF/versions/9/OSGI-INF/MANIFEST.MF: c'è in jsch e in jspecify, all'app non serve
+        resources.excludes += listOf("META-INF/*.version", "DebugProbesKt.bin", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
     }
 
     dependenciesInfo {
@@ -74,10 +74,8 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("com.google.android.material:material:1.13.0")
     // il motore video di Google: anteprima (ExoPlayer) ed esportazione (Transformer)
-    implementation("androidx.media3:media3-exoplayer:$media3")
-    implementation("androidx.media3:media3-ui:$media3")
-    implementation("androidx.media3:media3-transformer:$media3")
-    implementation("androidx.media3:media3-effect:$media3")
-    implementation("androidx.media3:media3-common:$media3")
+    // la Box per SFTP
+    implementation("com.github.mwiede:jsch:0.2.21")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20231013")   // org.json vero nelle prove (quello di Android è uno stub)
 }
