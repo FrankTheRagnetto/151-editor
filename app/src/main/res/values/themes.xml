@@ -10,7 +10,8 @@
         <item name="android:windowBackground">@color/fondo</item>
         <item name="android:statusBarColor">@color/fondo</item>
         <item name="android:navigationBarColor">@color/fondo</item>
-        <!-- le finestre (Save, scegli, conferme) vestite come l'app, non quelle grigie di sistema -->
+        <!-- le finestre (cestino, nome, caricamento) vestite come l'app, non quelle grigie di sistema:
+             le veste solo MaterialAlertDialogBuilder, con AlertDialog.Builder il vestito si perde -->
         <item name="materialAlertDialogTheme">@style/Finestra</item>
     </style>
     <style name="Finestra" parent="ThemeOverlay.Material3.MaterialAlertDialog">
@@ -23,15 +24,6 @@
         <item name="materialAlertDialogTitleTextStyle">@style/FinestraTitolo</item>
         <item name="buttonBarPositiveButtonStyle">@style/FinestraSi</item>
         <item name="buttonBarNegativeButtonStyle">@style/FinestraNo</item>
-        <!-- le voci di un elenco (Save as, Colour, Crossfade) sono le scelte: testo pieno, non il grigio dei messaggi -->
-        <item name="android:checkedTextViewStyle">@style/FinestraScelta</item>
-        <item name="alertDialogStyle">@style/FinestraCorpo</item>
-    </style>
-    <style name="FinestraScelta" parent="Widget.Material3.CheckedTextView">
-        <item name="android:textColor">@color/testo</item>
-    </style>
-    <style name="FinestraCorpo" parent="MaterialAlertDialog.Material3">
-        <item name="listItemLayout">@layout/finestra_voce</item>
     </style>
     <style name="FinestraAngoli">
         <item name="cornerFamily">rounded</item>
@@ -42,7 +34,7 @@
         <item name="android:textSize">18sp</item>
         <item name="android:textStyle">bold</item>
     </style>
-    <!-- «Done», «Add»: la pillola rosa piena; «Cancel»: solo la parola -->
+    <!-- «Move to Trash», «Rename», «OK»: la pillola piena; «Cancel»: solo la parola -->
     <style name="FinestraSi" parent="Widget.Material3.Button">
         <item name="android:textColor">@color/bianco</item>
         <item name="backgroundTint">@color/accento</item>

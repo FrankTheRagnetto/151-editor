@@ -1,38 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Il vestito alla Resolve: grigi neutri scuri, mai nero puro, pannelli a basso contrasto
-         perché il video risalti; UN solo accento. I nomi sono quelli di prima: cambia il colore, non chi lo usa. -->
+    <!-- Grigi neutri scuri, mai nero puro; UN solo accento. Li legge anche il PC (Main.kt, Tinte): un posto solo. -->
     <color name="fondo">#1E1E1E</color>       <!-- lo sfondo di tutto -->
-    <color name="carta">#252525</color>       <!-- i pannelli (ispettore, schede, finestre) -->
-    <color name="riga">#303030</color>        <!-- bottoni e righe: un gradino sopra la carta, se no sparirebbero -->
+    <color name="carta">#252525</color>       <!-- le schede, i campi, le finestre -->
+    <color name="riga">#303030</color>        <!-- un gradino sopra la carta: dietro le anteprime, i campi nelle finestre -->
     <color name="testo">#E6E6E6</color>
     <color name="testo_piano">#9A9A9A</color>
-    <!-- l'accento: il viola delle icone 151 (#8B5CF6), l'unico colore dell'app; selezione, bottoni, maniglie -->
+    <!-- l'accento: il viola delle icone 151 (#8B5CF6), l'unico colore dell'app: selezione, bottoni -->
     <color name="accento">#8B5CF6</color>
-    <!-- il nero dietro il video e il bianco della riga del tempo: gli stessi di prima, ora con un nome -->
-    <color name="nero">#000000</color>
     <color name="bianco">#FFFFFF</color>
-    <!-- i blocchi della timeline, nella stessa famiglia di grigi: testi un gradino più chiari, musica più scura,
-         il fondo dietro le miniature delle clip come i bottoni -->
-    <color name="blocco_testo">#454545</color>
-    <color name="blocco_musica">#262626</color>
-    <color name="blocco_clip">#303030</color>
-    <!-- margini e colonne nell'editor, come InDesign: margini rosa-viola, colonne viola; non si stampano -->
-    <color name="guida_margine">#D040C8</color>
-    <color name="guida_colonna">#8A6CF0</color>
-    <!-- colori che dicono una cosa, non l'accento: registra, troppo testo, segnalini -->
-    <color name="rosso">#FF3B30</color>
-    <color name="segno_tempo">#F0B429</color>
-    <!-- veli e luci trasparenti dell'interfaccia (onda, etichette, dissolvenze, tocco); prima scritti nel codice -->
-    <color name="onda">#D8FFFFFF</color>
-    <color name="onda_piano">#48FFFFFF</color>
-    <color name="velo_onda">#70000000</color>
-    <color name="velo_etichetta">#B0000000</color>
-    <color name="velo_dissolvenza">#C0000000</color>
-    <color name="velo_dissolvenza_corsie">#A0000000</color>
-    <color name="sovrapposta">#55FFFFFF</color>
-    <color name="corsa_cursore">#40FFFFFF</color>
-    <color name="tacca_cursore">#99FFFFFF</color>
-    <color name="tocco_chiaro">#33FFFFFF</color>
-    <color name="tocco_scuro">#33000000</color>
+    <color name="velo_etichetta">#B0000000</color>   <!-- la casella vuota della selezione, sopra l'anteprima -->
 </resources>

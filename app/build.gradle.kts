@@ -20,14 +20,9 @@ android {
         applicationId = "com.the151universe.art"
         minSdk = 26
         targetSdk = 36
-        versionCode = 81
-        versionName = "0.64.1"
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        versionCode = 89
+        versionName = "0.72.0"
     }
-
-    // l'MP3: LAME compilato qui, dentro l'app (Android non ha un encoder MP3)
-    ndkVersion = "27.2.12479018"
-    externalNativeBuild { ndkBuild { path = file("src/main/cpp/Android.mk") } }
 
     signingConfigs {
         if (signingProps != null) create("art") {
@@ -73,7 +68,6 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("com.google.android.material:material:1.13.0")
-    // il motore video di Google: anteprima (ExoPlayer) ed esportazione (Transformer)
     // la Box per SFTP
     implementation("com.github.mwiede:jsch:0.2.21")
     testImplementation("junit:junit:4.13.2")

@@ -26,6 +26,17 @@ m, nt = mat('ologramma'); o = nt.nodes['Material Output']; mx = nt.nodes.new('Sh
 tr = nt.nodes.new('ShaderNodeBsdfTransparent'); em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.4, 1, 1, 1)
 nt.links.new(lw.outputs['Facing'], mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2])
 nt.links.new(mx.outputs[0], o.inputs['Surface']); cubo(15, m)
+# un muro nero solo di fronte esatto (Layer Weight a 1 → rampa → Mix di Emission nero/bianco): in Blender è chiaro
+m, nt = mat('muro'); o = nt.nodes['Material Output']; mx = nt.nodes.new('ShaderNodeMixShader'); lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 1.0
+r = nt.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[1].position = 0.95
+a = nt.nodes.new('ShaderNodeEmission'); a.inputs['Color'].default_value = (0, 0, 0, 1)
+b = nt.nodes.new('ShaderNodeEmission'); b.inputs['Color'].default_value = (0.8, 0.9, 1, 1)
+nt.links.new(lw.outputs['Facing'], r.inputs[0]); nt.links.new(r.outputs[0], mx.inputs[0]); nt.links.new(a.outputs[0], mx.inputs[1]); nt.links.new(b.outputs[0], mx.inputs[2])
+nt.links.new(mx.outputs[0], o.inputs['Surface']); cubo(18, m)
+# un terreno che cambia colore con l'altezza (Texture Coordinate → Separate XYZ → rampa): ogni vertice il suo colore
+m, nt = mat('terreno'); tc = nt.nodes.new('ShaderNodeTexCoord'); sx = nt.nodes.new('ShaderNodeSeparateXYZ'); r = nt.nodes.new('ShaderNodeValToRGB')
+r.color_ramp.elements[0].color = (0.5, 0.2, 0, 1); r.color_ramp.elements[1].color = (0, 0, 1, 1)
+nt.links.new(tc.outputs['Generated'], sx.inputs[0]); nt.links.new(sx.outputs['Z'], r.inputs[0]); nt.links.new(r.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); cubo(21, m)
 bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index('--') + 1])
 EOF
 cat > "$T/conta.py" <<'EOF'
@@ -37,13 +48,45 @@ def bianco(i):
     if m.get('alphaMode') == 'BLEND': return False
     if 'baseColorTexture' in p or 'emissiveTexture' in m: return False
     return p.get('baseColorFactor', [1, 1, 1, 1])[:3] == [1, 1, 1] or m.get('emissiveFactor', [0, 0, 0]) == [1, 1, 1]
-print(sum(bianco(q.get('material')) for me in g['meshes'] for q in me['primitives']))
+print(sum(bianco(q.get('material')) and 'COLOR_0' not in q['attributes'] for me in g['meshes'] for q in me['primitives']))   # coi colori ai vertici il fattore bianco è giusto
+def di(nome): return next(i for i, m in enumerate(ms) if m.get('name') == nome)
+muro = ms[di('muro')].get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1])
+terreno = [q for me in g['meshes'] for q in me['primitives'] if q.get('material') == di('terreno')]
+print(int(sum(muro[:3]) / 3 < 0.5), int(not all('COLOR_0' in q['attributes'] for q in terreno)))
 EOF
 blender -b --python "$T/scena.py" -- "$T/scena.blend" >/dev/null 2>&1
 blender -b "$T/scena.blend" --python-expr "import bpy; bpy.ops.export_scene.gltf(filepath='$T/prima.glb', export_format='GLB')" >/dev/null 2>&1
-blender -b "$T/scena.blend" --python pc/src/main/resources/colori-3d.py -- "$T/dopo.glb" >/dev/null 2>&1
-P=$(python3 "$T/conta.py" "$T/prima.glb"); D=$(python3 "$T/conta.py" "$T/dopo.glb")
-echo "colori-3d: superfici bianche su 6 casi — export nudo $P, colori-3d.py $D"
+blender -b --python pc/src/main/resources/colori-3d.py -- "$T/scena.blend" "$T/dopo.glb" >/dev/null 2>&1
+{ read -r P; read -r PV; } < <(python3 "$T/conta.py" "$T/prima.glb"); { read -r D; read -r DV; } < <(python3 "$T/conta.py" "$T/dopo.glb")
+echo "colori-3d: superfici bianche su 8 casi — export nudo $P, colori-3d.py $D · muro scuro e terreno senza colori ai vertici (1 = sì): nudo $PV, colori-3d.py $DV"
 [ "$P" -ge 3 ] || { echo "ROSSO: l'export nudo non mostra il difetto: la prova non prova"; exit 1; }
 [ "$D" -eq 0 ] || { echo "ROSSO: restano superfici bianche"; exit 1; }
+[ "$DV" = "0 0" ] || { echo "ROSSO: il muro esce scuro o il terreno perde il colore punto per punto ($DV)"; exit 1; }
+# una scena senza superfici (uno schizzo a matita): nessuna copia, mai un .glb vuoto che il telefono non sa aprire
+blender -b --python-expr "import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.object.empty_add(); bpy.ops.wm.save_as_mainfile(filepath='$T/vuota.blend')" >/dev/null 2>&1
+blender -b --python pc/src/main/resources/colori-3d.py -- "$T/vuota.blend" "$T/vuota.glb" >/dev/null 2>&1 && V=0 || V=$?
+[ "$V" -ne 0 ] && [ ! -e "$T/vuota.glb" ] || { echo "ROSSO: una scena vuota lascia una copia vuota (exit $V)"; exit 1; }
+echo "colori-3d: scena senza superfici → nessuna copia (exit $V)"
+# un punto solo moltiplicato da tre Array, a cui un cubo si appoggia: aperto intero chiede GB di RAM,
+# oltre il tetto della tasca → nessuna copia. apri-3d.py la spegne prima di aprire: copia fatta, con una frazione della memoria
+blender -b --python-expr "
+import bpy
+bpy.ops.wm.read_factory_settings(use_empty=True)
+me = bpy.data.meshes.new('punto'); me.from_pydata([(0, 0, 0)], [], []); g = bpy.data.objects.new('GRIGLIA', me); bpy.context.scene.collection.objects.link(g)
+for i in range(3):
+    m = g.modifiers.new('a%d' % i, 'ARRAY'); m.count = 300; m.use_relative_offset = False; m.use_constant_offset = True; m.constant_offset_displace = [0.01 if k == i else 0 for k in range(3)]
+bpy.ops.mesh.primitive_cube_add(); c = bpy.context.object; c.modifiers.new('s', 'SHRINKWRAP').target = g
+bpy.ops.wm.save_as_mainfile(filepath='$T/griglia.blend')" >/dev/null 2>&1
+picco() { python3 -c "
+import resource, subprocess, sys
+r = subprocess.run(sys.argv[1:], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+print(r.returncode, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024)" "$@"; }
+read -r _ INTERO < <(picco blender -b "$T/griglia.blend" --python-expr "pass")
+read -r GE LEGGERO < <(picco blender -b --python pc/src/main/resources/colori-3d.py -- "$T/griglia.blend" "$T/griglia.glb")
+GM=$(python3 -c "
+import json, struct, sys
+f = open(sys.argv[1], 'rb'); f.seek(12); n = struct.unpack('<I', f.read(4))[0]; f.seek(20); print(len(json.loads(f.read(n)).get('meshes', [])))" "$T/griglia.glb" 2>/dev/null || echo 0)
+echo "colori-3d: griglia di punti — aperta intera $INTERO MB, con apri-3d.py $LEGGERO MB (exit $GE, superfici $GM)"
+[ "$INTERO" -ge $((LEGGERO * 2)) ] || { echo "ROSSO: la griglia intera non pesa il doppio: la prova non prova"; exit 1; }
+[ "$GE" -eq 0 ] && [ "$GM" -eq 1 ] && [ "$LEGGERO" -lt 900 ] || { echo "ROSSO: la griglia di punti non dà una copia leggera"; exit 1; }
 echo "colori-3d: VERDE"

@@ -4,7 +4,10 @@
 import bpy, os, sys, math
 from mathutils import Vector
 
-out = sys.argv[sys.argv.index("--") + 1]
+ARG = sys.argv[sys.argv.index("--") + 1:]   # <file.blend> <uscita.png>; il file lo apre apri-3d.py, accanto a questo
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apri-3d.py")).read())
+apri(ARG[0])
+out = ARG[1]
 LARGO, ALTO = 640, 400
 sc = bpy.context.scene
 motori = [m.identifier for m in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
@@ -17,7 +20,7 @@ sc.render.use_stamp = False
 
 # immagini perse (file spostati, vecchi PC): Blender le dipinge magenta. Prima si cercano accanto al progetto, poi
 # quelle che mancano ancora si staccano e la presa prende il grigio: la stessa regola della copia 3D (colori-3d.py, GRIGIO)
-cartella = os.path.dirname(bpy.data.filepath)
+cartella = os.path.dirname(os.path.abspath(ARG[0]))
 if cartella:
     try: bpy.ops.file.find_missing_files(directory=cartella)
     except Exception as e: print("anteprima-3d: find_missing_files", e)

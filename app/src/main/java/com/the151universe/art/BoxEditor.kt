@@ -21,10 +21,18 @@ object BoxEditor {
     @Volatile private var caricata = false
     @Volatile var consegna: ReteBox.Consegna? = null; private set
     @Volatile var ultimoErrore: String? = null; private set
-    private var boxTasca: BoxFile? = null
-    /** Giusta (fair): chi aspetta entra in ordine, così l'indice e le richieste non restano dietro a 90 anteprime. */
-    private val chiaveTasca = java.util.concurrent.locks.ReentrantLock(true)
-    private var usataAlle = 0L
+    /** Una connessione alla Box, usata da uno per volta. Chiave giusta (fair): chi aspetta entra in ordine, così l'indice e le
+     *  richieste non restano dietro a 90 anteprime. */
+    private class Corsia {
+        val chiave = java.util.concurrent.locks.ReentrantLock(true)
+        var box: BoxFile? = null
+        var usataAlle = 0L
+        @Volatile var fermaFino = 0L
+    }
+    /** Quante anteprime insieme: una alla volta riempiva una pagina in 4-5 s. Poche: la Box rifiuta chi ne apre troppe. */
+    const val CORSIE = 3
+    /** La prima è di tutti (indice, richieste, visore), le altre si aprono solo per le anteprime. */
+    private val corsie = List(CORSIE) { Corsia() }
     /** Una connessione ferma da più di così non si riusa: dopo il sonno del telefono può essere morta senza saperlo, e una
      *  richiesta su una connessione morta aspetta ~40 s prima che il keepalive la chiuda («Checking» fisso). */
     const val FRESCA_MS = 15_000L
@@ -58,28 +66,44 @@ object BoxEditor {
      * La tasca: `<casa del sotto-account>/tasca`, che il PC riempie (indice, copie, anteprime) e da cui prende
      * le richieste del telefono. Bloccante, mai sul thread principale; una connessione sua. null = nessuna Box o errore.
      */
-    fun <T> tasca(ctx: Context, lavoro: (BoxFile) -> T): T? {
+    fun <T> tasca(ctx: Context, lavoro: (BoxFile) -> T): T? =
+        su(ctx, corsie[0], lavoro).getOrElse { ultimoErrore = it.message; null }
+
+    /** Un'anteprima, sulla prima connessione libera. Una in più che la Box rifiuta riposa 30 s e l'anteprima passa dalla prima. */
+    fun anteprima(ctx: Context, nome: String): ByteArray? {
+        val adesso = System.currentTimeMillis()
+        val k = corsie.firstOrNull { it.fermaFino < adesso && !it.chiave.isLocked } ?: corsie[0]
+        val r = su(ctx, k) { it.get("anteprime/$nome") }
+        if (r.isSuccess || k === corsie[0]) return r.getOrNull()
+        k.fermaFino = System.currentTimeMillis() + 30_000
+        return tasca(ctx) { it.get("anteprime/$nome") }
+    }
+
+    private fun <T> su(ctx: Context, k: Corsia, lavoro: (BoxFile) -> T): Result<T> {
         val app = ctx.applicationContext
         if (!caricata) synchronized(this) { carica(app) }
-        chiaveTasca.lock()
+        k.chiave.lock()
         try {
             val c = consegna ?: throw IOException("SENZA_BOX")
             if (!ReteBox.puo(c.host, c.porta)) throw IOException("SENZA_BOX")
-            if (System.currentTimeMillis() - usataAlle > FRESCA_MS) { boxTasca?.close(); boxTasca = null }
-            val b = boxTasca ?: BoxFile(c.host, c.porta, if (c.porta == 23 && ReteBox.puo(c.host, 22)) 22 else 0,
-                c.utente, c.chiave, c.noti, (if (c.base.isEmpty()) "" else c.base + "/") + "tasca").also { boxTasca = it }
-            return lavoro(b).also { usataAlle = System.currentTimeMillis() }
-        } catch (e: Exception) { ultimoErrore = e.message; boxTasca?.close(); boxTasca = null; return null }
-        finally { chiaveTasca.unlock() }
+            if (System.currentTimeMillis() - k.usataAlle > FRESCA_MS) { k.box?.close(); k.box = null }
+            val b = k.box ?: BoxFile(c.host, c.porta, ReteBox.riserva(c),
+                c.utente, c.chiave, c.noti, (if (c.base.isEmpty()) "" else c.base + "/") + "tasca").also { k.box = it }
+            return Result.success(lavoro(b).also { k.usataAlle = System.currentTimeMillis() })
+        } catch (e: Exception) { k.box?.close(); k.box = null; return Result.failure(e) }
+        finally { k.chiave.unlock() }
     }
 
-    /** La tasca va in background: la connessione si chiude (al ritorno se ne apre una nuova). Bloccante: mai sullo schermo. */
+    /** La tasca va in background: le connessioni si chiudono (al ritorno se ne aprono di nuove). Bloccante: mai sullo schermo.
+     *  Una corsia di anteprime ancora occupata non si aspetta (l'indice al ritorno le starebbe dietro): la chiude [FRESCA_MS]. */
     fun chiudiTasca() {
-        chiaveTasca.lock()
-        try { boxTasca?.close(); boxTasca = null } finally { chiaveTasca.unlock() }
+        for ((i, k) in corsie.withIndex()) {
+            if (i == 0) k.chiave.lock() else if (!k.chiave.tryLock()) continue
+            try { k.box?.close(); k.box = null } finally { k.chiave.unlock() }
+        }
     }
 
-    /** Prende la consegna UNA volta dal PC (cavo + adb reverse, vedi ReteBox). fatto(null) = riuscita, se no la frase. */
+    /** Prende la consegna UNA volta dal PC (cavo + tools/box-consegna.py editor <dev>). fatto(null) = riuscita, se no la frase. */
     fun consegna(ctx: Context, fatto: (String?) -> Unit) {
         val app = ctx.applicationContext
         filo.execute {

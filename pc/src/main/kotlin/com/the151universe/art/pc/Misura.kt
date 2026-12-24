@@ -14,7 +14,12 @@ import java.io.File
 object Misura {
     var uscita: File? = null; private set
     val attiva get() = uscita != null
-    fun da(args: Array<String>) { args.indexOf("--misura").takeIf { it >= 0 }?.let { uscita = File(args.getOrElse(it + 1) { "/tmp/editor-misura.json" }) } }
+    /** `--stanza <nome>`: si apre già dentro quella porta (per le foto delle prove: niente clic finti). */
+    var stanzaIniziale: Programma? = null; private set
+    fun da(args: Array<String>) {
+        args.indexOf("--misura").takeIf { it >= 0 }?.let { uscita = File(args.getOrElse(it + 1) { "/tmp/editor-misura.json" }) }
+        args.indexOf("--stanza").takeIf { it >= 0 }?.let { i -> stanzaIniziale = PORTE.firstOrNull { it.nome.equals(args.getOrNull(i + 1), true) || it.stanza.equals(args.getOrNull(i + 1), true) } }
+    }
 
     /** Riassunto di una serie di intervalli fra fotogrammi (ms). */
     fun riassunto(ms: List<Double>): JSONObject {
@@ -36,7 +41,7 @@ object Misura {
         }
         LaunchedEffect(Unit) {
             delay(3000); fase = giro
-            repeat(2) { g -> if (g == 1) fase = secondo; for (p in PROGRAMMI) { qui = "${g + 1}:${p.nome}"; vai(p); delay(1500); qui = "${g + 1}:Home"; vai(null); delay(700) } }
+            repeat(2) { g -> if (g == 1) fase = secondo; for (p in PORTE) { qui = "${g + 1}:${p.nome}"; vai(p); delay(1500); qui = "${g + 1}:Home"; vai(null); delay(700) } }
             val out = JSONObject().put("apertura_3s", riassunto(apertura)).put("navigazione", riassunto(giro)).put("secondo_giro", riassunto(secondo)).put("blocchi", dove)
             uscita!!.writeText(out.toString(2)); println(out.toString())
             kotlin.system.exitProcess(0)

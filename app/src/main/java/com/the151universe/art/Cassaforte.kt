@@ -46,8 +46,6 @@ class Cassaforte(ctx: Context, private val alias: String = "editor-box", file: S
         } catch (e: RuntimeException) { throw e } catch (e: Exception) { throw IllegalStateException("keystore not available", e) }
     }
 
-    @Synchronized fun togli(chiave: String) { prefs.edit().remove(chiave).commit() }
-
     private fun chiave(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getEntry(alias, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }

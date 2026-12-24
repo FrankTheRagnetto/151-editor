@@ -4,11 +4,11 @@ package com.the151universe.art
  * Il muro della rete dell'Editor.
  *
  *  1. Prima della consegna NESSUN indirizzo è buono: l'Editor non apre una connessione.
- *  2. La consegna si prende UNA volta e solo da [URL_CONSEGNA] (il PC via cavo, `adb reverse`:
+ *  2. La consegna si prende UNA volta e solo da [URL_CONSEGNA] (il PC via cavo, `adb reverse`, tools/box-consegna.py:
  *     un JSON servito sulla porta 47152, percorso /editor-setup; campi in [valida]).
  *  3. Dopo: solo l'host consegnato, porta 23 o la riserva 22 (SFTP, impronta fissa in BoxFile).
  *
- * Kotlin puro (niente android.*): si prova sul PC (SincroTest).
+ * Kotlin puro (niente android.*): si prova sul PC (ReteBoxTest).
  */
 object ReteBox {
     const val PORTA_CONSEGNA = 47152
@@ -26,15 +26,14 @@ object ReteBox {
         return b == host.lowercase()
     }
 
+    /** La porta di riserva (23 bloccata da un operatore mobile → 22); 0 = nessuna. Una regola sola per guardare e caricare. */
+    fun riserva(c: Consegna): Int = if (c.porta == 23 && puo(c.host, 22)) 22 else 0
+
     fun consegnaPuo(url: String?): Boolean = url == URL_CONSEGNA
 
     /** La consegna, già controllata. Nessun campo si stampa mai (dentro c'è la chiave). */
     class Consegna(val host: String, val porta: Int, val utente: String, val base: String,
                    val chiave: String, val noti: String, val dev: String, val dir: String) {
-        /** La cartella dell'Editor sulla Box: <base>/editor/<prova|dati>. */
-        val dove: String get() = (if (base.isEmpty()) "" else "$base/") + "editor/" + dir
-        /** Chi è la Box per lo stato della sincro: cambia la Box o la cartella → si riparte da zero (niente cancellazioni). */
-        val identita: String get() = "$host|$utente|$dove"
         override fun toString() = "Consegna(dev=$dev, dir=$dir)"
     }
 

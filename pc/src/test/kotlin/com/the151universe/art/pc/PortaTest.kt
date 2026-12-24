@@ -119,6 +119,35 @@ class PortaTest {
         assertEquals("PC: ~/Projects", dove(File(System.getProperty("user.home"), "Projects/razzo"), r), "la cartella dove sta il gioco, come le altre schede")
     }
 
+    /** la versione del gioco da project.godot, nell'indice e nella sua cache; una cache di prima (senza «v») si legge e il giro la completa. */
+    @Test fun versioneDelGioco() {
+        assertEquals("4.7", versioneDelProgetto("[application]\nconfig/name=\"X\"\nconfig/features=PackedStringArray(\"4.7\", \"GL Compatibility\")\n"))
+        assertEquals("4.8", versioneDelProgetto("config/features=PackedStringArray(\"4.8\")\n"))
+        assertEquals("4.10", versioneDelProgetto("config/features=PackedStringArray(\"C#\", \"4.10\", \"Forward Plus\")"))
+        assertNull(versioneDelProgetto("config/name=\"4.7\"\n"), "features assente")
+        assertNull(versioneDelProgetto("config/features=PackedStringArray(\"GL Compatibility\")"))
+        assertEquals("4.8", versioneBreve("4.8.stable.official.6b1d9928d\n")); assertEquals("4.10", versioneBreve("4.10.1.stable"))
+        assertNull(versioneBreve("")); assertNull(versioneBreve("Godot non parte"))
+        val r = cartella()
+        File(r, "Finto/project.godot").apply { parentFile.mkdirs(); writeText("config/name=\"Finto\"\nconfig/features=PackedStringArray(\"4.7\", \"GL Compatibility\")\n") }
+        val i = Indice(r); assertEquals("4.7", i.rileggi(emptySet())!!.single().versione)
+        assertEquals("4.7", Indice(r).salvato()!!.single().versione, "la versione resta nell'indice salvato")
+        val cache = File(cartellaCache(), "indice-" + hash(r.absolutePath) + ".json")
+        cache.writeText(cache.readText().replace(",\"v\":\"4.7\"", "").replace("\"v\":\"4.7\",", "")); assertFalse("\"v\"" in cache.readText())
+        val vecchia = Indice(r).salvato()!!.single(); assertEquals("Finto", vecchia.nome); assertNull(vecchia.versione)
+        Indice(r).rileggi(emptySet()); assertEquals("4.7", Indice(r).salvato()!!.single().versione, "il primo giro completa la cache vecchia")
+    }
+
+    /** si chiede solo quando Godot riscriverebbe davvero project.godot; se una delle due versioni non si sa, si apre come sempre. */
+    @Test fun godotRiscriverebbe() {
+        assertTrue(riscriverebbe("4.7", "4.8")); assertTrue(riscriverebbe("4.6", "4.8"))
+        assertFalse(riscriverebbe("4.8", "4.8")); assertFalse(riscriverebbe(null, "4.8")); assertFalse(riscriverebbe("4.7", null))
+        val gioco = Voce("/x/G/project.godot", 1, 2, nome = "G", versione = "4.7"); val altro = Voce("/x/H/project.godot", 1, 2, nome = "H", versione = "4.7")
+        val dopo = confermata(listOf(gioco, altro), gioco, "4.8")
+        assertFalse(riscriverebbe(dopo[0].versione, "4.8"), "confermato una volta: non si richiede"); assertEquals("G", dopo[0].nome)
+        assertTrue(riscriverebbe(dopo[1].versione, "4.8"), "gli altri giochi chiedono ancora")
+    }
+
     /** nelle «altre» cartelle anche i file dei programmi (i film di FilmCraft nel Video); le cartelle di codice restano fuori. */
     @Test fun fileNelleAltre() {
         val r = cartella(); val pc = cartella()
@@ -135,6 +164,57 @@ class PortaTest {
         val tutte = designcraftCli("/p/a b/q.indd", File("/c/out.pdf"))
         assertEquals(listOf("flatpak", "run", "--filesystem=/p/a b:ro", "--filesystem=/c", "--command=designcraft-cli",
             "ai.storyteller.designcraft", "run", "--in", "/p/a b/q.indd", "--export", "/c/out.pdf"), tutte)
-        assertEquals(listOf("--page", "1", "--export", "/c/x.png"), designcraftCli("/p/q.indd", File("/c/x.png"), 1).takeLast(4))
+        assertEquals(listOf("--page", "0", "--export", "/c/x.png"), designcraftCli("/p/q.indd", File("/c/x.png"), soloPrima = true).takeLast(4), "la prima pagina è la 0")
+        val v = Voce("/p/q.indd", 1, 2)
+        assertTrue(Anteprime.chiave(v) != hash("/p/q.indd|1|2"), "ricetta nuova: le anteprime della seconda pagina e i .none di chi ne ha una sola si rifanno")
+    }
+
+    /** setsid -f esce bene anche se il programma non c'è: «Opening…» restava per sempre. Qui il lancio è quello vero, e non parte niente. */
+    @Test fun unProgrammaCheNonCELoDice() {
+        val p = PROGRAMMI.first { it.nome == "Blender" }
+        val d = File(System.getenv("XDG_DATA_HOME"), "applications/${p.desktop}").apply { parentFile.mkdirs() }
+        try {
+            for (exec in listOf("/non/esiste/blender %f", "blender-che-non-esiste-151 %f")) {
+                d.writeText("[Desktop Entry]\nExec=$exec\n")
+                assertEquals("Blender isn't installed on this PC", apri(p, "/x/a.blend"))
+            }
+        } finally { d.delete() }
+        assertEquals("Finto isn't installed on this PC", apri(Programma("X", "Finto", "non.esiste.desktop", emptyList()), null))
+        assertTrue(eseguibile("sh") && eseguibile("/bin/sh")); assertFalse(eseguibile("/bin"  + "/non-esiste"))
+    }
+
+    /** «New project» di FilmCraft apriva il suo «Demo Project» con le clip finte: parte vuoto; con un progetto niente in più. */
+    @Test fun filmcraftNuovoParteVuoto() {
+        val d = File(System.getenv("XDG_DATA_HOME"), "applications/${FILMCRAFT.desktop}").apply { parentFile.mkdirs() }
+        try {
+            d.writeText("[Desktop Entry]\nExec=flatpak run --file-forwarding ai.storyteller.filmcraft @@ %F @@\n")
+            assertEquals("--empty", comandoPer(FILMCRAFT, null)!!.last())
+            assertEquals(listOf("@@", "/x/film.fcproj", "@@"), comandoPer(FILMCRAFT, "/x/film.fcproj")!!.takeLast(3))
+        } finally { d.delete() }
+        assertTrue(PROGRAMMI.filter { it != FILMCRAFT }.all { it.nuovo.isEmpty() }, "gli altri si aprono già vuoti")
+    }
+
+    /** Material muta un attimo non è «assente»: i caricamenti finirebbero in Projects e le richieste rifiutate. */
+    @Test fun materialeMutoNonEAssente() {
+        val box = cartella(); val r = File(box, "Projects").apply { mkdirs() }
+        assertNull(Impostazioni.materiale(r), "non c'è")
+        val m = File(box, "Material").apply { writeText("un file, non una cartella") }; assertNull(Impostazioni.materiale(r))
+        m.delete(); m.mkdirs(); assertEquals(m, Impostazioni.materiale(r))
+        box.setExecutable(false)
+        val muta = try { Impostazioni.materiale(r) } finally { box.setExecutable(true) }
+        assertEquals(m, muta)
+    }
+
+    /** Il .pcraft salvato accanto a un disegno caricato è un progetto come quelli in Projects. */
+    @Test fun iProgettiAccantoAiCaricamenti() {
+        val box = cartella(); val r = File(box, "Projects").apply { mkdirs() }; val u = File(box, "Material/Uploads/Isola")
+        File(u, "Photos/Isola.jpg").apply { parentFile.mkdirs(); writeText("foto") }; val f = File(u, "Isola a colori.pcraft").apply { writeText("x") }
+        File(box, "Material/fuori.psd").writeText("x")   // Material, ma non un caricamento
+        val i = Indice(r); assertEquals(listOf(f.path), i.rileggi(emptySet())!!.map { it.percorso })
+        val vero = leggiCartella
+        try { leggiCartella = { d -> if (d.path == u.path) null else d.listFiles() }; assertEquals(listOf(f.path), i.rileggi(emptySet())!!.map { it.percorso }, "non letta: resta quello di prima") }
+        finally { leggiCartella = vero }
+        assertEquals("PhotoCraft", stanzaDi(i.salvato()!!.single())?.nome)
+        assertTrue(sotto(f, cartelleNostre(r, File(box, "Material"))), "e si può cestinare")
     }
 }
