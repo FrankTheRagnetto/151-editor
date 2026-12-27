@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Runner unico di 151 Editor: prove della logica sul PC + build + controllo permessi, a PEZZI con un nome.
-#   bash tools/test.sh               tutti i pezzi (il giro intero)
-#   bash tools/test.sh --solo a,b    solo quei pezzi
+# Runner unico di 151 Art: prove della logica sul PC + build + controllo permessi, a PEZZI con un nome (#fj9h).
+#   bash tools/test.sh               tutti i pezzi (il giro intero: lo fa la notte, o chi tocca il cuore)
+#   bash tools/test.sh --solo a,b    solo quei pezzi (li sceglie `node ~/Scripts/prove/prove.js --lancia` dai file toccati,
+#                                    con la mappa tests/sezioni.json)
 #   bash tools/test.sh --elenco      i nomi dei pezzi, uno per riga
 # Ogni pezzo gira fino in fondo anche se un altro è rosso; ogni rosso dice «PROVA-ROSSA <pezzo>». Esce non-zero se uno fallisce.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${JAVA_HOME:?set JAVA_HOME to a JDK 21}" "${ANDROID_HOME:?set ANDROID_HOME to your Android SDK}"
-PEZZI="muri colori-3d disegno telefono pc apk box"
+export JAVA_HOME="$HOME/jdk21" ANDROID_HOME="$HOME/Android/Sdk"
+PEZZI="muri lunghi niente-di-suo colori-3d disegno telefono pc apk box"
 if [ "${1:-}" = "--elenco" ]; then printf '%s\n' $PEZZI; exit 0; fi
 SCELTI="$PEZZI"
 if [ "${1:-}" = "--solo" ]; then
@@ -16,49 +17,60 @@ if [ "${1:-}" = "--solo" ]; then
 elif [ -n "${1:-}" ]; then echo "uso: bash tools/test.sh [--solo a,b | --elenco]"; exit 2; fi
 
 BOXF=app/src/main/java/com/the151universe/box/BoxFile.java
+HEALTH=../151-health
+HEALTH_BOXF=$HEALTH/android/app/src/main/java/com/the151universe/box/BoxFile.java
 PCS=pc/src/main/kotlin/com/the151universe/art/pc
 TC=app/src/main/java/com/the151universe/art/TascaCarica.kt
 SALT=$(mktemp /tmp/editor-saltati-XXXXXXXX)   # le prove che non hanno provato niente: si dicono per nome e si contano, mai un verde muto
 saltato() { echo "SALTATO: $1"; echo x >> "$SALT"; }
 conti() { grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*"\( errors="[0-9]*"\)\?' "$1"/*.xml | sed "s/^/$2/"; }
 
-# --- muri: ogni pezzo nella sua casa, letti dal sorgente. Secondi, non minuti: girano sempre.
+# --- muri: ogni pezzo nella sua casa, letti dal sorgente (mappa: docs/dove-sta-cosa.md). Secondi, non minuti: girano sempre.
 pezzo_muri() {
-  # lo schermo (Casa, Stanza) disegna e basta: mai disco né Box mentre disegna (la pagina si fermava fino a 5 s)
+  # La Box (#ta01): BoxFile.java è LO STESSO file di 151 Health, byte per byte. Si cambia in tutti e due o in nessuno.
+  if [ -f "$HEALTH_BOXF" ]; then
+    cmp "$BOXF" "$HEALTH_BOXF" || { echo "BoxFile.java DIVERSO da quello di 151 Health ($HEALTH_BOXF): copialo uguale in tutti e due"; exit 1; }
+    echo "box: BoxFile.java identico a quello di 151 Health"
+  elif [ -d "$HEALTH" ]; then
+    echo "BoxFile.java MANCA in 151 Health ($HEALTH_BOXF) ma il repo c'è: il gemello è sparito o spostato"; exit 1
+  else
+    saltato "confronto di BoxFile.java (il repo 151-health non c'è accanto: $HEALTH)"
+  fi
+  # lo schermo (Casa, Stanza) disegna e basta: mai disco né Box mentre disegna (#fs18: la pagina si fermava fino a 5 s)
   D=$(grep -n -E 'readBytes|readText|listFiles|isDirectory|isFile|exists\(|lastModified|length\(\)|ProcessBuilder' $PCS/Casa.kt $PCS/Stanza.kt || true)
   [ -z "$D" ] || { echo "lo schermo tocca il disco mentre disegna (sposta in Indice/Anteprime, in sottofondo):"; echo "$D"; exit 1; }
-  # il comando di DesignCraft: una casa sola
+  # il comando di DesignCraft: una casa sola (#7uzn)
   [ "$(grep -l 'designcraft-cli' $PCS/*.kt | tr '\n' ' ')" = "$PCS/Porta.kt " ] || { echo "designcraft-cli scritto fuori da Porta.kt (designcraftCli)"; exit 1; }
-  # la tasca carica i video con una sessione sua: le regole SSH devono essere QUELLE di BoxFile.collega, riga per riga
+  # la tasca carica i video con una sessione sua: le regole SSH devono essere QUELLE di BoxFile.collega, riga per riga (#7uzn)
   diff <(grep -o 'setConfig("[^)]*)' $BOXF) <(grep -o 'setConfig("[^)]*)' $TC) >/dev/null \
     || { echo "TascaCarica.kt: regole SSH diverse da BoxFile.collega"; exit 1; }
-  # …e la stessa riserva di porta (23 → 22): in 4G si guardava ma non si caricava
+  # …e la stessa riserva di porta (23 → 22): in 4G si guardava ma non si caricava (#n8h6)
   for F in TascaCarica BoxEditor; do grep -q 'ReteBox.riserva(c)' "$(dirname "$TC")/$F.kt" || { echo "$F.kt: senza la porta di riserva (ReteBox.riserva)"; exit 1; }; done
-  # le finestre portano il vestito dell'app («Finestra»): AlertDialog.Builder lo perde in silenzio, grigie e quadrate
+  # le finestre portano il vestito dell'app («Finestra»): AlertDialog.Builder lo perde in silenzio, grigie e quadrate (0.61-0.67, #n8h6)
   if grep -n '[^t]AlertDialog\.Builder' "$(dirname "$TC")"/*.kt; then echo "finestra senza il vestito dell'app: usa MaterialAlertDialogBuilder"; exit 1; fi
-  # le barre del telefono (ora, gesti) non coprono nessuno schermo: ogni Activity si scosta o le nasconde
+  # le barre del telefono (ora, gesti) non coprono nessuno schermo (#tb19): ogni Activity si scosta o le nasconde
   for A in app/src/main/java/com/the151universe/art/*Activity.kt; do
     grep -q -E 'setOnApplyWindowInsetsListener|hide\(WindowInsetsCompat\.Type\.systemBars\(\)\)' "$A" \
       || { echo "$A: le barre del telefono coprono lo schermo (scostati come TascaActivity.barre o nascondile)"; exit 1; }
   done
-  # la casa del telefono sta in uno schermo: file a peso, niente liste che scorrono
+  # la casa del telefono sta in uno schermo (#vw18, S24 18/12: «the main screen is scrollable»): file a peso, niente liste che scorrono
   C=$(awk '/private fun casa\(\)/,/^    }$/' app/src/main/java/com/the151universe/art/TascaActivity.kt | grep -n -E 'RecyclerView|ScrollView' || true)
   [ -z "$C" ] || { echo "TascaActivity.casa: la casa scorre di nuovo (usa file a peso 1, non una lista):"; echo "$C"; exit 1; }
   echo "fondamenta: schermo senza disco, DesignCraft e regole SSH in una casa, barre del telefono mai sopra, casa senza scorrere"
   [ "$(grep -ho 'val DISEGNI = "[^"]*"' $PCS/Tasca.kt app/src/main/java/com/the151universe/art/TascaCarica.kt | sort -u | wc -l)" = 1 ] \
     || { echo "il segno dei disegni è diverso fra Tasca.kt (PC) e TascaCarica.kt (telefono)"; exit 1; }
-  # Una consegna persa (app reinstallata: la chiave del Keystore va via) si richiede dal telefono: se nessuno chiama
-  # BoxEditor.consegna, un telefono senza consegna resta «not connected» per sempre
+  # Una consegna persa (app reinstallata: la chiave del Keystore va via) si richiede dal telefono: dalla 0.61 nessuno chiamava
+  # BoxEditor.consegna e un telefono senza consegna restava «not connected» per sempre (A52s 20/12)
   grep -q 'BoxEditor.consegna(this)' app/src/main/java/com/the151universe/art/TascaActivity.kt \
     || { echo "nessuno chiede la consegna della Box dal telefono (BoxEditor.consegna): un telefono reinstallato non si ricollega più"; exit 1; }
-  # Upload material: il segno del caricamento uguale su PC (Tasca.kt) e telefono (TascaCarica.kt), o il materiale finisce in Projects
+  # Upload material (#up20): il segno del caricamento uguale su PC (Tasca.kt) e telefono (TascaCarica.kt), o il materiale finisce in Projects
   [ "$(grep -ho 'val MATERIALE = "[^"]*"' $PCS/Tasca.kt app/src/main/java/com/the151universe/art/TascaCarica.kt | sort -u | wc -l)" = 1 ] \
     && grep -q 'val MATERIALE = "' app/src/main/java/com/the151universe/art/TascaCarica.kt \
     || { echo "il segno del materiale è diverso (o manca) fra Tasca.kt (PC) e TascaCarica.kt (telefono)"; exit 1; }
-  # …e il nome vero dentro la cartella unica del caricamento, o sulla Box finisce «Isola-1a2b3c4d»
+  # …e il nome vero dentro la cartella unica del caricamento (#n8h6), o sulla Box finisce «Isola-1a2b3c4d»
   [ "$(grep -ho 'const val NOME = "[^"]*"' $PCS/Tasca.kt $TC | wc -l)" = 2 ] && [ "$(grep -ho 'const val NOME = "[^"]*"' $PCS/Tasca.kt $TC | sort -u | wc -l)" = 1 ] \
     || { echo "il segno col nome del caricamento è diverso (o manca) fra Tasca.kt (PC) e TascaCarica.kt (telefono)"; exit 1; }
-  # I codici degli esiti: gli stessi sui due lati, o il telefono direbbe la frase sbagliata a una richiesta rifiutata
+  # I codici degli esiti (#n8h6): gli stessi sui due lati, o il telefono direbbe la frase sbagliata a una richiesta rifiutata
   esiti_di() { grep -ho 'const val ESITO_[A-Z_]* = "[^"]*"' "$1" | sort; }
   [ -n "$(esiti_di $PCS/Tasca.kt)" ] && diff <(esiti_di $PCS/Tasca.kt) <(esiti_di "$(dirname "$TC")/TascaDati.kt") \
     || { echo "i codici degli esiti sono diversi (o mancano) fra Tasca.kt (PC) e TascaDati.kt (telefono)"; exit 1; }
@@ -74,15 +86,25 @@ pezzo_muri() {
   echo "box: muri a posto (rete solo in BoxEditor, solo la consegna in http, registro senza segreti)"
 }
 
-# --- colori-3d: la copia 3D della tasca ha i colori di Blender. Senza Blender lo dice e si conta, non tace.
+# --- niente-di-suo: nessun segreto nella storia, nessuna cosa di chi costruisce nei file (#66q5 riga 6). Secondi: gira sempre.
+# --- lunghi: nessun file di codice sopra 1.500 righe (#66q5 riga 7): un file così si divide, non si allunga
+pezzo_lunghi() {
+  L=$(git ls-files '*.kt' '*.java' '*.py' '*.sh' '*.kts' | xargs wc -l | awk '$2 != "total" && $1 > 1500 { print $2 ": " $1 " righe" }')
+  [ -z "$L" ] || { echo "file sopra 1.500 righe:"; echo "$L"; return 1; }
+  echo "lunghi: nessun file di codice sopra 1.500 righe"
+}
+pezzo_niente-di-suo() {
+  bash tools/niente-di-suo.sh
+}
+
+# --- colori-3d: la copia 3D della tasca ha i colori di Blender (#tv18). Senza Blender lo dice e si conta, non tace.
 pezzo_colori-3d() {
   if command -v blender >/dev/null; then bash tools/prova-colori-3d.sh; else saltato "colori-3d (blender assente su questo PC)"; fi
 }
 
-# --- disegno: le copie b/n, grigio, sticker su fogli finti
+# --- disegno: le copie b/n, grigio, sticker su fogli finti (#r2zh; mai disegni veri)
 pezzo_disegno() {
-  if python3 -c 'import numpy, PIL' 2>/dev/null; then python3 tools/prova-disegno.py
-  else saltato "disegno (mancano python-numpy o python-pillow su questo PC)"; fi
+  python3 tools/prova-disegno.py
 }
 
 # --- telefono: le prove JVM della tasca
@@ -97,20 +119,26 @@ pezzo_pc() {
   conti pc/build/test-results/test "pc: "
 }
 
-# --- apk: debug per le prove, release da installare (stessa firma), e i permessi dei due
+# --- apk: debug per le prove, release per chi la usa (stessa firma), e i permessi dei due
 pezzo_apk() {
-  ./gradlew --no-daemon -q assembleDebug assembleRelease
-  AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
-  for APK in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release*.apk; do
-  PERM=$("$AAPT" dump permissions "$APK" | grep uses-permission || true)
-  # Solo la rete: la tasca parla con la Box consegnata e basta.
+  # il lint di Android sulla release: un errore ferma il pezzo (#66q5 riga 7); gli avvisi stanno nel rapporto
+  ./gradlew --no-daemon -q assembleDebug assembleRelease lintRelease
+  grep -q '^0 errors' app/build/reports/lint-results-release.txt || { echo "lint di Android: errori"; tail -1 app/build/reports/lint-results-release.txt; return 1; }
+  echo "lint di Android: $(tail -1 app/build/reports/lint-results-release.txt)"
+  # la build-tools più alta che HA aapt2 (una cartella vuota, es. 36.1.0 del 25/12, non conta); senza, lo dice col suo nome
+  AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+  [ -x "$AAPT" ] || { echo "aapt2 non trovato in $ANDROID_HOME/build-tools"; return 1; }
+  for APK in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk; do
+  DUMP=$("$AAPT" dump permissions "$APK") || { echo "aapt2 non legge $APK"; return 1; }
+  PERM=$(printf '%s\n' "$DUMP" | grep uses-permission || true)
+  # Solo la rete: la tasca parla con la Box consegnata e basta (gli editor e i loro permessi sono andati via con #fd18).
   ATTESI="uses-permission: name='android.permission.INTERNET'"
   if [ "$PERM" != "$ATTESI" ]; then echo "PERMESSI INATTESI in $APK:"; echo "$PERM"; exit 1; fi
   done
   echo "permessi: solo la rete, verso la Box consegnata"
 }
 
-# --- box: BoxFile contro un sshd usa-e-getta (tools/BoxProva.java): solo 127.0.0.1, porta del kernel, chiavi fatte adesso
+# --- box: BoxFile contro un sshd usa-e-getta (ricetta di 151 Health): solo 127.0.0.1, porta del kernel, chiavi fatte adesso
 pezzo_box() {
   JSCH=$(ls "$HOME"/.gradle/caches/modules-2/files-2.1/com.github.mwiede/jsch/0.2.21/*/jsch-0.2.21.jar | head -1)
   T=$(mktemp -d /tmp/editor-box-XXXXXXXX)
@@ -154,7 +182,9 @@ CFG
 ROSSI=""
 for p in $SCELTI; do
   # in una shell a parte: un `exit 1` ferma il pezzo, non il giro
-  if ( set -euo pipefail; "pezzo_$p" ); then :; else echo "PROVA-ROSSA $p"; ROSSI="$ROSSI $p"; fi
+  # MAI dentro un `if`: lì bash spegne `set -e` anche nella shell a parte, e un Gradle morto a metà pezzo dava verde sui risultati vecchi
+  set +e; ( set -euo pipefail; "pezzo_$p" ); RC=$?; set -e
+  if [ "$RC" -ne 0 ]; then echo "PROVA-ROSSA $p"; ROSSI="$ROSSI $p"; fi
 done
 SALTATI=$(wc -l < "$SALT"); rm -f "$SALT"
 if [ -n "$ROSSI" ]; then echo "ROSSO:$ROSSI · pezzi girati: $SCELTI"; exit 1; fi

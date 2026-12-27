@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- la Box: SFTP solo verso l'host consegnato dal PC, porte 23/22; prima della consegna nessuna connessione (ReteBox) -->
+    <!-- la Box (#ta01): SFTP solo verso l'host consegnato dal PC, porte 23/22; prima della consegna nessuna connessione (ReteBox) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         tools:node="remove" />
@@ -16,7 +16,7 @@
         android:label="151 Editor"
         android:supportsRtl="false"
         android:theme="@style/Theme.Art">
-        <!-- La tasca dei progetti: la casa dell'app sul telefono -->
+        <!-- La tasca dei progetti (#ph18): la casa dell'app sul telefono -->
         <activity
             android:name=".TascaActivity"
             android:exported="true"

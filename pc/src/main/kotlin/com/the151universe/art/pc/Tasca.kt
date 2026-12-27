@@ -10,17 +10,17 @@ import java.nio.file.InvalidPathException
 import java.util.concurrent.TimeUnit
 
 /**
- * La tasca del telefono: il telefono non tocca mai Projects. Il PC gli prepara, nella cartella che la sua chiave
+ * La tasca del telefono (#ph18): il telefono non tocca mai Projects. Il PC gli prepara, nella cartella che la sua chiave
  * della Box vede (`tasca/`), l'elenco dei progetti e una copia leggibile di ognuno; e porta al loro posto quello che il
  * telefono chiede (rinomina, cestino, completato) e il materiale che carica.
  *
  *   tasca/indice.json                {aggiornato, voci:[{id, rel, programma, nome, cartella, completato, copia, anteprima}],
  *                                     esiti:[{file, esito, rel, nuovoRel?, quando}]}
  *                                    esiti = com'è finita ogni richiesta (file = il suo nome in azioni/) e ogni caricamento (file = la sua
- *                                    cartella in caricati/): [ESITO_FATTO] o perché no; 7 giorni, al massimo 200
+ *                                    cartella in caricati/): [ESITO_FATTO] o perché no; 7 giorni, al massimo 200 (#n8h6)
  *   tasca/.esiti.json                gli stessi esiti, salvati appena nati
  *   tasca/copie/<id>.glb|gif|png|pdf  Blender in 3D con le animazioni, Aseprite animato, foto, InDesign in PDF
- *   tasca/copie/<id>-<stampo>.zip     un gioco Godot esportato per il web: il telefono ci gioca
+ *   tasca/copie/<id>-<stampo>.zip     un gioco Godot esportato per il web: il telefono ci gioca (#gd4p)
  *   tasca/anteprime/<id>-<chiave>.png
  *   tasca/azioni/<qualcosa>.json     {tipo: rinomina|cestina|completato, rel, nuovo?, si?}  (le scrive il telefono)
  *   tasca/caricati/<nome>-<unico>/…  il nome vero nel segno [NOME] (un telefono vecchio non lo mette: è quello della cartella);
@@ -32,10 +32,10 @@ import java.util.concurrent.TimeUnit
 /** Quanto un giro del timer può spendere a fare copie nuove per il telefono (il timer gira ogni 5 minuti). */
 const val GIRO_COPIE_MS = 3 * 60_000L
 
-/** I segni del telefono in un caricamento, gli stessi nomi in TascaCarica.kt: foto di disegni; materiale, va in Material/Uploads. */
+/** I segni del telefono in un caricamento, gli stessi nomi in TascaCarica.kt: foto di disegni (#r2zh); materiale, va in Material/Uploads (#up20). */
 const val DISEGNI = ".151-editor-disegni"
 const val MATERIALE = ".151-editor-materiale"
-/** Dentro, il nome vero del caricamento: la cartella ne ha uno unico, così due con lo stesso nome non si toccano. */
+/** Dentro, il nome vero del caricamento: la cartella ne ha uno unico, così due con lo stesso nome non si toccano (#n8h6). */
 const val NOME = ".151-editor-nome"
 private const val PRONTO = ".pronto"
 
@@ -73,7 +73,7 @@ fun Voce.id() = hash("$percorso|$modificato|$dimensione")
 /** [n] può essere il nome di un file? 255 byte è il massimo di un nome sul disco: oltre fallirebbe a ogni giro. */
 fun nomeBuono(n: String) = n.isNotEmpty() && '/' !in n && '\u0000' !in n && !n.startsWith(".") && n.toByteArray().size <= 255
 
-/** [materiale]: la cartella Material della Box (Impostazioni.materiale): i caricamenti del telefono vanno in Material/Uploads. */
+/** [materiale]: la cartella Material della Box (Impostazioni.materiale): i caricamenti del telefono vanno in Material/Uploads (#up20). */
 class Tasca(private val radice: File, private val dir: File, private val materiale: File? = null) {
     private val copie = File(dir, "copie"); private val anteprime = File(dir, "anteprime")
     private val azioni = File(dir, "azioni"); private val caricati = File(dir, "caricati")
@@ -98,7 +98,7 @@ class Tasca(private val radice: File, private val dir: File, private val materia
     }
 
     /** Il percorso di oggi di [rel]: se non c'è più perché una rinomina l'ha spostato (anche più d'una), quello nuovo. Il telefono
-     *  chiede col nome che vede, e fra la rinomina e l'indice nuovo vede quello di prima. Un file che c'è vince sempre. */
+     *  chiede col nome che vede, e fra la rinomina e l'indice nuovo vede quello di prima (#n8h6). Un file che c'è vince sempre. */
     private fun diOggi(rel: String): String {
         var i = esiti.indexOfLast { it.sposta(rel) != null }
         if (i < 0 || esiste(File(radice, rel))) return rel
@@ -137,14 +137,14 @@ class Tasca(private val radice: File, private val dir: File, private val materia
     private fun esegui(j: JSONObject, rel: String): String? {
         if (rel.isBlank() || rel.startsWith("/")) throw Rifiutata(ESITO_ALTRO, "rifiutata: $rel")
         val f0 = File(radice, rel); f0.toPath()   // un nome impossibile lancia qui InvalidPathException
-        // mai fuori da Projects o dai caricamenti in Material: «..» solo se finisce lì dentro. Da qui il percorso vero:
+        // mai fuori da Projects o dai caricamenti in Material (#up20): «..» solo se finisce lì dentro. Da qui il percorso vero:
         // «Projects/../Material/…» non combacerebbe con le cartelle dei disegni
         val f = f0.canonicalFile
         if (!sotto(f, cartelleNostre(radice, materiale).map { it.canonicalFile })) throw Rifiutata(ESITO_ALTRO, "rifiutata: $rel")
         if (!esiste(f)) { if (!radice.isDirectory) throw IOException("the Box is not connected"); throw Rifiutata(ESITO_SPARITO, "rifiutata: $rel") }
-        // i giochi Godot dal telefono si guardano soltanto: rinominare project.godot romperebbe il gioco
+        // i giochi Godot dal telefono si guardano soltanto (#gd18): rinominare project.godot romperebbe il gioco
         if (programmaDi(rel)?.file != null) throw Rifiutata(ESITO_SOLO_GUARDA, "rifiutata: solo da guardare")
-        val disegno = eDisegno(f, radice, materiale)   // foto e copie si muovono insieme
+        val disegno = eDisegno(f, radice, materiale)   // foto e copie si muovono insieme (#dnh8)
         when (j.optString("tipo")) {
             "completato" -> segni.segnaCompletato(f.path, j.optBoolean("si", true))
             "cestina" -> (if (disegno) cestinaDisegno(f, radice) else cestina(daCestinare(f), radice))?.let { throw IOException(it) }
@@ -176,12 +176,12 @@ class Tasca(private val radice: File, private val dir: File, private val materia
         try { muovi() } catch (e: Exception) { runCatching { segni.passa(a.path, da.path) }; throw e }
     }
 
-    /** I caricamenti arrivati per intero ([PRONTO]). Col segno [MATERIALE] vanno in Material/Uploads/<nome>/:
+    /** I caricamenti arrivati per intero ([PRONTO]). Col segno [MATERIALE] (#up20) vanno in Material/Uploads/<nome>/:
      *  disegni in Photos/ (poi [disegna]), video accanto col segno [NUOVO] (FilmCraft, «To do»). Senza (telefono vecchio):
      *  video in Projects/Video/<nome>/, disegni ([DISEGNI]) in Projects/Art/Drawings/<nome>/Photos/. Il telefono sa che è
      *  arrivato dall'esito della sua cartella.
      *  Uno che non si riesce a spostare resta com'era per il giro dopo, e non ferma gli altri.
-     *  Nell'ordine in cui il telefono li ha finiti ([PRONTO]): fra due con lo stesso nome il «2» va al secondo, non a caso. */
+     *  Nell'ordine in cui il telefono li ha finiti ([PRONTO]): fra due con lo stesso nome il «2» va al secondo, non a caso (#n8h6). */
     fun portaCaricati(): List<String> = figliDi(caricati).sortedWith(compareBy({ File(it, PRONTO).lastModified() }, { it.name })).mapNotNull { d ->
         try { porta(d) } catch (e: Exception) { println("caricamento «${d.name}»: resta per il prossimo giro: ${e.message}"); null }
     }
@@ -206,7 +206,7 @@ class Tasca(private val radice: File, private val dir: File, private val materia
         dentro.parentFile.mkdirs()
         try { Files.move(d.toPath(), dentro.toPath()) } catch (e: Exception) { if (disegni) dest.delete(); throw e }   // delete: solo se è vuota, o il giro dopo la chiamerebbe «Nome 2»
         for (s in listOf(PRONTO, DISEGNI, MATERIALE, NOME)) File(dentro, s).delete()
-        // «Isola 2» porta dentro foto che si chiamano ancora «Isola.jpg»: in PhotoCraft due schede con lo stesso nome.
+        // «Isola 2» porta dentro foto che si chiamano ancora «Isola.jpg»: in PhotoCraft due schede con lo stesso nome (#n8h6).
         // Le foto prendono il nome della cartella; una che non si rinomina resta com'è, il caricamento è arrivato lo stesso
         if (disegni && dest.name != nome) for (f in runCatching { figliDi(dentro) }.getOrDefault(emptyList())) {
             val coda = f.name.removePrefix(nome); if (coda == f.name || !Regex("""( \d+)?\.\w+""").matches(coda)) continue
@@ -217,20 +217,20 @@ class Tasca(private val radice: File, private val dir: File, private val materia
 
     /** Copie, anteprime e indice per le voci visibili; le copie che non servono più si tolgono.
      *  [fino]: ora (ms) dopo cui non si fanno più copie né anteprime nuove: le voci restano nell'indice senza, e le fa il
-     *  giro dopo. Torna quante ne restano da fare (centinaia di .psd arrivati insieme tenevano il giro fermo per ore, e con
-     *  lui i disegni caricati dal telefono). */
+     *  giro dopo. Torna quante ne restano da fare (20/12: 560 .psd arrivati insieme tenevano il giro fermo per ore, e con
+     *  lui i disegni caricati dal telefono: «tasca: niente di nuovo» non arrivava mai, l'indice restava quello delle 13:34). */
     fun aggiorna(voci: List<Voce>, convertitore: (Voce, File) -> Boolean = ::converti, fino: Long = Long.MAX_VALUE): Int {
         copie.mkdirs(); anteprime.mkdirs()
         val out = JSONArray(); val tenute = HashSet<String>(); var restano = 0
         for (v in voci) {
             val p = stanzaDi(v) ?: continue
-            val id = v.id(); val f = if (v.disegno) File(v.percorso).absoluteFile.parentFile else progettoDi(v)   // Godot: la cartella del gioco; disegno: Photos/, la scheda dice <cartella>/<nome>
+            val id = v.id(); val f = if (v.disegno) File(v.percorso).absoluteFile.parentFile else progettoDi(v)   // Godot: la cartella del gioco (#gd18); disegno: Photos/, la scheda dice <cartella>/<nome>
             val ext = estensioneCopia(v)
             var copia: String? = null
             if (ext != null) {
-                // un gioco cambia senza che cambi project.godot: il nome della copia porta lo stampo della cartella
+                // un gioco cambia senza che cambi project.godot: il nome della copia porta lo stampo della cartella (#gd4p)
                 val c = File(copie, "$id${RICETTA[ext] ?: ""}${if (ext == "zip") "-" + stampoGioco(f) else ""}.$ext")
-                val fallita = File(copie, ".${c.name}.non-riuscita")   // copia fallita (o uccisa dalla memoria): non si riprova ogni 5 min; file cambiato = id nuovo = si riprova
+                val fallita = File(copie, ".${c.name}.non-riuscita")   // copia fallita (o uccisa dalla memoria): non si riprova ogni 5 min; file cambiato = id nuovo = si riprova (#oom20)
                 when {
                     fallita.isFile -> tenute += fallita.name
                     c.isFile -> { copia = c.name; tenute += c.name }
@@ -241,11 +241,11 @@ class Tasca(private val radice: File, private val dir: File, private val materia
                 }
             }
             // il nome porta la chiave dell'anteprima: file cambiato o ricetta nuova = nome nuovo, e il telefono la riscarica
-            // (prima restava «$id.png» per sempre e il telefono teneva la vecchia)
+            // (prima restava «$id.png» per sempre e il telefono teneva la vecchia, #vw18)
             var anteprima: String? = null
             Anteprime.giaFatta(v, prepara = System.currentTimeMillis() < fino)?.let { a ->
                 val dst = File(anteprime, "$id-${a.nameWithoutExtension.take(10)}.png")
-                // anche quando è cambiata sul PC (rimpicciolita da `Anteprime.stringi`): sulla Box restava la gigante, col suo stesso nome
+                // anche quando è cambiata sul PC (rimpicciolita da `Anteprime.stringi`): sulla Box restava la gigante, col suo stesso nome (#n8h6)
                 if (!dst.isFile || dst.length() != a.length()) runCatching { val t = File(anteprime, ".${dst.name}.part"); a.copyTo(t, overwrite = true); t.renameTo(dst) }
                 if (dst.isFile) { tenute += dst.name; anteprima = dst.name }
             }
@@ -263,11 +263,11 @@ class Tasca(private val radice: File, private val dir: File, private val materia
     }
 
     companion object {
-        /** Ricetta della copia: cambia quando cambia come si fa la copia, così le vecchie si rifanno (glb: colori come in Blender). */
+        /** Ricetta della copia: cambia quando cambia come si fa la copia, così le vecchie si rifanno (glb: colori come in Blender, #tv18). */
         val RICETTA = mapOf("glb" to "-c7")
 
         fun estensioneCopia(v: Voce): String? {
-            if (v.disegno) return "png"   // la copia pulita, grande abbastanza per guardarla al telefono
+            if (v.disegno) return "png"   // la copia pulita, grande abbastanza per guardarla al telefono (#dnh8)
             if (File(v.percorso).isDirectory) return null
             return when (programmaDi(v.percorso)?.nome) {
                 "Blender" -> "glb"; "Aseprite" -> "gif"; "PhotoCraft" -> "png"; "DesignCraft" -> "pdf"; "Godot" -> "zip"; else -> null
@@ -288,17 +288,17 @@ class Tasca(private val radice: File, private val dir: File, private val materia
         /** La copia leggibile dal telefono, fatta coi programmi veri; .part finché non è intera (un troncato non prende il nome). */
         fun converti(v: Voce, out: File): Boolean {
             val part = File(out.parentFile, ".${out.name}.part.${out.extension}")
-            if (!v.disegno && Pesante.troppoGrande(v.percorso)) return false   // oltre il tetto: niente copia, si segna fallita
+            if (!v.disegno && Pesante.troppoGrande(v.percorso)) return false   // oltre il tetto: niente copia, si segna fallita (#dr66)
             val cmd = when (out.extension) {
                 "glb" -> listOf("blender", "-b", "--python", scriptColori().path, "--", v.percorso, part.path)
                 "gif" -> listOf("aseprite", "-b", v.percorso, "--save-as", part.path)
                 "png" -> listOf("magick", sorgente(v) + "[0]") + (if (v.disegno) listOf("-auto-orient") else emptyList()) + listOf("-resize", "2048x2048>", part.path)
                 "pdf" -> designcraftCli(v.percorso, part)
-                // il gioco esportato per il web da una copia, con Godot: la cartella vera non si tocca
+                // il gioco esportato per il web da una copia, con Godot (#gd4p): la cartella vera non si tocca
                 "zip" -> listOf("python3", Anteprime.risorsa("esporta-gioco.py").path, v.percorso, part.path)
                 else -> return false
             }
-            // uno per volta, RAM a tetto duro; il testimone «non-riuscita» resta se il giro muore a metà
+            // uno per volta, RAM a tetto duro; il testimone «non-riuscita» resta se il giro muore a metà (#dr66)
             return Pesante.esegui(cmd, part, out, 10, TimeUnit.MINUTES, testimone = File(out.parentFile, ".${out.name}.non-riuscita"))
         }
 
@@ -307,8 +307,8 @@ class Tasca(private val radice: File, private val dir: File, private val materia
     }
 }
 
-/** Dove sta un progetto, per la scheda del telefono: la cartella dentro Projects, dentro la Box (Material/…),
- *  o «PC: ~/…» per un gioco che vive sul PC. */
+/** Dove sta un progetto, per la scheda del telefono: la cartella dentro Projects, dentro la Box (Material/…, #up20),
+ *  o «PC: ~/…» per un gioco che vive sul PC (#gd18). */
 fun dove(f: File, radice: File): String {
     val box = radice.absoluteFile.parentFile
     return when {
@@ -318,11 +318,11 @@ fun dove(f: File, radice: File): String {
     }
 }
 
-/** Il caricamento dal telefono a cui appartiene una voce: la cartella del disegno, o quella dei video in Material/Uploads. */
+/** Il caricamento dal telefono a cui appartiene una voce (#up20): la cartella del disegno, o quella dei video in Material/Uploads. */
 fun caricamentoDi(v: Voce): File? = when {
     v.disegno -> cartellaDisegno(File(v.percorso))
     v.cartella && File(v.percorso).parentFile?.name == CARICAMENTI -> File(v.percorso)
-    // aperto in FilmCraft: il suo progetto; con più .fcproj solo l'ultimo, o il telefono conterebbe le clip due volte
+    // aperto in FilmCraft (#fc18): il suo progetto; con più .fcproj solo l'ultimo, o il telefono conterebbe le clip due volte
     v.percorso.endsWith(".fcproj", true) -> File(v.percorso).parentFile?.takeIf { it.parentFile?.name == CARICAMENTI && progettoDiClip(it.listFiles())?.path == v.percorso }
     else -> null
 }
@@ -350,10 +350,10 @@ fun giroTasca(argomenti: Array<String> = emptyArray()): Int {
             // ogni 5 minuti costa poco: si rilegge Projects (un minuto di Box) solo se qualcosa è cambiato o ogni mezz'ora
             val i = Indice(r)
             // conta anche l'età dell'elenco: indice.json si riscrive pure senza rileggere (copie rimaste, caricamenti), e con le copie
-            // in coda per ore la mezz'ora non scadeva mai (i giochi restavano senza versione)
+            // in coda per ore la mezz'ora non scadeva mai (#gz18: i giochi restavano senza versione)
             val fresco = System.currentTimeMillis() - minOf(File(dir, "indice.json").lastModified(), i.quando()) < 30 * 60_000L
             // solo caricamenti, disegni o copie da finire: Projects non è cambiata, si tiene l'elenco letto da poco (minuti di Box
-            // risparmiati: con tanti progetti la rilettura teneva il caricamento fuori dall'indice per minuti); ogni mezz'ora,
+            // risparmiati: con 1476 progetti la rilettura teneva il caricamento fuori dall'indice 8 minuti, #up20); ogni mezz'ora,
             // o dopo una richiesta del telefono (rinomina, cestino), si rilegge tutto
             val rilegge = fatte.isNotEmpty() || !fresco || "--subito" in argomenti || runCatching { rimaste.readText() }.getOrNull() == RILEGGI
             if (!rilegge && arrivati.isEmpty() && disegnati.isEmpty() && !rimaste.isFile) { println("tasca: niente di nuovo"); return 0 }

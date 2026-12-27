@@ -18,11 +18,12 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * Un file sulla Box (un server SFTP) con la chiave di UN apparecchio.
+ * Un file sulla Box (un deposito SFTP) con la chiave di UN apparecchio (#ta01, 01/12/2026).
  * Java puro (niente android.*): le prove lo accendono sul PC contro un sshd finto.
+ * Lo stesso file, byte per byte, vive in 151 Health e in 151 Editor: si cambia in tutti e due o in nessuno.
  *
  *  - Solo la Box consegnata: StrictHostKeyChecking=yes con le impronte arrivate con la chiave.
- *  - Porta 23 e, se non risponde (operatori mobili), la riserva 22; quella buona si ricorda.
+ *  - Porta 23 e, se non risponde (operatori mobili, 26/10), la riserva 22; quella buona si ricorda.
  *  - Ogni percorso resta DENTRO [base]: niente «..», niente «/» in testa, niente a capo.
  *  - putAtomic: file temporaneo accanto, poi rinomina (posix-rename se la Box lo dà): chi legge vede
  *    il file vecchio o quello nuovo, mai uno a metà.
@@ -160,7 +161,7 @@ public final class BoxFile implements AutoCloseable {
         try { sftp().rm(abs(rel)); } catch (SftpException e) { if (!manca(e)) throw new IOException("Box: error " + e.id, e); }
     }
 
-    /** gzip, per i file «.json.gz» (in chiaro sulla Box, niente cifratura in più). */
+    /** gzip, per i file «.json.gz» (in chiaro sulla Box: decisione del 01/12, niente cifratura in più). */
     public static byte[] gz(byte[] chiaro) throws IOException {
         ByteArrayOutputStream z = new ByteArrayOutputStream();
         try (GZIPOutputStream g = new GZIPOutputStream(z)) { g.write(chiaro); }

@@ -1,5 +1,5 @@
 import java.time.Duration
-// 151 Editor per PC = la porta ai programmi veri.
+// 151 Editor per PC = la porta ai programmi veri (#8ahp, piano ~/work/151-editor-porta.md).
 plugins {
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -28,7 +28,7 @@ compose.desktop {
 }
 
 // Due variabili che Java e glibc leggono solo all'avvio del processo, in un posto solo: `bin/pc` è uno script che le mette e poi
-// diventa il programma vero (stesso PID). Così valgono comunque lo si apra: menu, foto, misure, timer.
+// diventa il programma vero (stesso PID). Così valgono comunque lo si apra: menu, foto, misure, timer. (#n8h6)
 // - _JAVA_AWT_WM_NONREPARENTING: KWin 6.8 non riparenta più le finestre X; Java aspetta quel segnale e intanto ignora ogni
 //   ridimensionamento: striscia chiara a destra, pagina tagliata in una finestra più piccola.
 // - MALLOC_MMAP_THRESHOLD_: le anteprime uscite dal tetto (Main.kt, Immagini) tornano al PC invece di restare a glibc
@@ -54,7 +54,8 @@ tasks.withType<Test>().configureEach {
     environment("HOME", "${casa}/home")
     environment("XDG_CONFIG_HOME", "${casa}/config")
     environment("XDG_CACHE_HOME", "${casa}/cache")
-    // una prova dello schermo può fermarsi per sempre (stallo dentro Compose fra il filo della prova e un `delay`): oltre 10 minuti è rossa, non appesa
+    // una prova dello schermo può fermarsi per sempre (stallo dentro Compose fra il filo della prova e un `delay`, visto il 24/12:
+    // un'ora col lucchetto delle build in mano): oltre 10 minuti è rossa, non appesa (#n8h6)
     timeout.set(Duration.ofMinutes(10))
     environment("MALLOC_MMAP_THRESHOLD_", "131072")   // come bin/pc: le prove vedono se un programma lanciato la eredita
 }

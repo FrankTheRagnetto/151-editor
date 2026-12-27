@@ -67,7 +67,7 @@ class Immagini(private val tetto: Long) {
 }
 private val immagini = Immagini(128L shl 20)   // circa 200 anteprime: quattro schermate della stanza più piena
 
-/** Un'immagine (anteprima, icona) letta e decodificata FUORI dal disegno (sul disegno fermava la pagina fino a 260 ms);
+/** Un'immagine (anteprima, icona) letta e decodificata FUORI dal disegno (#fs18: sul disegno fermava la pagina fino a 260 ms);
  *  [file] gira anche lui fuori (stat, magick). Finché non è pronta: null, la scheda mostra il suo segnaposto. */
 @Composable
 fun immagineDi(vararg chiavi: Any?, file: () -> File?): ImageBitmap? =
@@ -80,8 +80,8 @@ fun immagineDi(vararg chiavi: Any?, file: () -> File?): ImageBitmap? =
 fun main(args: Array<String>) { if ("--tasca" in args) kotlin.system.exitProcess(giroTasca(args)); Misura.da(args); finestra() }
 
 fun finestra() = application {
-    // a tutto schermo, con la sua icona; la classe della finestra combacia con StartupWMClass del .desktop
-    // su XWayland «Maximized» da solo lascia il contenuto a 800×600: la misura dello schermo va data anche come grandezza
+    // a tutto schermo, con la sua icona (#ed18); la classe della finestra combacia con StartupWMClass del .desktop
+    // su XWayland «Maximized» da solo lascia il contenuto a 800×600 (PC di sviluppo, 18/12): la misura dello schermo va data anche come grandezza
     val schermo = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
     val stato = rememberWindowState(placement = WindowPlacement.Maximized, size = DpSize(schermo.width.dp, schermo.height.dp))
     Window(onCloseRequest = ::exitApplication, title = "151 Editor", state = stato, icon = painterResource("icona.png")) {
@@ -119,8 +119,8 @@ fun Porta() {
     var quando by remember(r) { mutableStateOf(indice.quando()) }
     var cerco by remember(r) { mutableStateOf(false) }
     var staccata by remember(r) { mutableStateOf(!r.isDirectory) }     // la Box non è montata: si mostra l'elenco salvato, mai «scegli la cartella»
-    var montare by remember(r) { mutableStateOf(emptyList<Voce>()) }   // cartelle di clip dal telefono e i loro progetti
-    var carta by remember(r) { mutableStateOf(emptyList<Voce>()) }     // disegni su carta
+    var montare by remember(r) { mutableStateOf(emptyList<Voce>()) }   // cartelle di clip dal telefono (#ph18) e i loro progetti (#fc18)
+    var carta by remember(r) { mutableStateOf(emptyList<Voce>()) }     // disegni su carta (#dnh8)
     var nostre by remember(r) { mutableStateOf(listOf(r)) }            // da dove si può cestinare: trovare Material tocca la Box, quindi non nel disegno
     var nonLette by remember(r) { mutableStateOf(0) }
     var anteprime by remember { mutableStateOf(0) }     // cambia → un'anteprima nuova è pronta
@@ -130,7 +130,7 @@ fun Porta() {
     var scelta by remember(stanza) { mutableStateOf<String?>(null) }
     var cerca by remember(stanza) { mutableStateOf("") }
     var avviso by remember { mutableStateOf<Avviso?>(null) }
-    var godot by remember { mutableStateOf<String?>(null) }   // la versione del Godot installato, chiesta una volta in sottofondo
+    var godot by remember { mutableStateOf<String?>(null) }   // la versione del Godot installato, chiesta una volta in sottofondo (#gz18)
     LaunchedEffect(Unit) { godot = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { godotInstallato() } }
 
     fun leggiMateriale() { val m = Impostazioni.materiale(r); nostre = cartelleNostre(r, m); runCatching { montare = clipEProgetti(r, m) }; runCatching { carta = disegni(r, m) } }   // non letti = restano quelli di prima
@@ -144,10 +144,11 @@ fun Porta() {
                 val nuove = indice.rileggi(segni.nascoste, altre = Impostazioni.altre())
                 leggiMateriale()   // anche lui legge la Box: qui, mai nel disegno
                 if (nuove != null) { voci = nuove; quando = System.currentTimeMillis(); nonLette = indice.nonLette; indice.dimentica(cestinati) }
+                anteprime++   // la Box è tornata: le schede in vista richiedono l'anteprima che prima non si leggeva (restavano con l'icona, #n8h6)
             }
         } finally { cerco = false }
     } }
-    // si rilegge da solo all'apertura e ogni 10 minuti: niente bottoni da premere
+    // si rilegge da solo all'apertura e ogni 10 minuti: niente bottoni da premere (18/12)
     LaunchedEffect(r) { while (true) { giro.chiedi(accoda = false); kotlinx.coroutines.delay(10 * 60_000L) } }
     // le cartelle di clip si vedono subito, senza aspettare il giro intero della Box
     LaunchedEffect(r) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { leggiMateriale() } }
@@ -188,7 +189,7 @@ fun Porta() {
             cerca = cerca, cercaCosi = { cerca = it }, vuota = fraseVuota(s, r.name, letta = quando > 0, staccata = staccata, nascoste = segni.nascoste.size),
             quantiIn = { c -> quantiIn(c, montare + voci + carta) },
             nostre = nostre, rileggi = { giro.chiedi() }, anteprimaPronta = { anteprime++ }, avvisa = { t -> avviso = t?.let(::Avviso) },
-            montato = { montare = clipEProgetti(r, Impostazioni.materiale(r)) },   // la cartella è diventata un progetto: la scheda cambia subito
+            montato = { montare = clipEProgetti(r, Impostazioni.materiale(r)) },   // la cartella è diventata un progetto: la scheda cambia subito (#fc18)
             confermato = { v -> voci = confermata(voci, v, godot) },
             rimosso = indice::togli)
     }

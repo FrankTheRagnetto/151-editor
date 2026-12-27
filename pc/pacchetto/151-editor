@@ -1,0 +1,5 @@
+#!/bin/sh
+# 151 Editor for PC: starts the app bundled next to this file (Java runtime included).
+# Optional, for the pocket timer: ./151-editor --tasca
+here=$(dirname "$(readlink -f "$0")")
+exec "$here/app/bin/pc" "$@"

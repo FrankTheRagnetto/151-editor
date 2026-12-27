@@ -95,6 +95,11 @@ class SchermoTest {
         assertEquals("Updated 18:05", aggiornato(t(24, 18), t(24, 20))); assertEquals("Updated 22 Dec, 18:05", aggiornato(t(22, 18), t(24, 9)))
         assertEquals(listOf("0 projects", "1 project", "2 projects"), (0..2).map(::quantiProgetti))
         assertEquals("Nothing here.", fraseNiente("")); assertEquals("No project matches “zzqq”.", fraseNiente(" zzqq "), "una ricerca senza risultati lo dice")
+        assertEquals("No project matches “omino” in To do: 1 in Completed.", fraseNiente("omino", Filtro.DAFARE, 1), "c'è, ma sotto l'altro filtro: lo dice")
+        assertEquals("No project matches “omino” in Completed: 2 in To do.", fraseNiente("omino", Filtro.COMPLETATI, 2))
+        assertEquals("No project matches “omino”.", fraseNiente("omino", Filtro.DAFARE, 0))
+        val rad = File("/nessuna-cartella"); val om = Voce("$rad/Art/Stem Poster.psd", 1, 1)
+        assertTrue(trovata(om, Segni(rad), "stem poster ") && trovata(om, Segni(rad), " stem") && !trovata(om, Segni(rad), "zz"), "gli spazi attorno non contano")
         val a = PROGRAMMI.first { it.nome == "Aseprite" }
         assertEquals("No Aseprite projects in Projects yet.", fraseVuota(a, "Projects", letta = true, staccata = false, nascoste = 0))
         assertEquals("No Aseprite projects in the folders you see: 2 folders are hidden.", fraseVuota(a, "Projects", letta = true, staccata = false, nascoste = 2), "forse ci sono, ma nascosti")

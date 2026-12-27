@@ -5,12 +5,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Optional signing key, kept out of git: put .signing/keystore.properties (storeFile, storePassword,
-// keyAlias, keyPassword) next to your keystore to sign debug and release with the same key.
-// Without it, debug uses the standard Android debug key and release is built unsigned.
+// Keystore dedicato, facoltativo (fuori da git). Con la chiave, stessa firma per debug e release:
+// ogni APK nuovo si installa SOPRA il precedente, senza disinstallare.
+// Senza `.signing/keystore.properties` il debug usa la chiave di debug di Android e il release esce non firmato.
 val signingFile = rootProject.file(".signing/keystore.properties")
 val signingProps: Properties? = if (signingFile.exists()) Properties().apply { signingFile.inputStream().use { load(it) } } else null
-
 
 android {
     namespace = "com.the151universe.art"
@@ -20,8 +19,8 @@ android {
         applicationId = "com.the151universe.art"
         minSdk = 26
         targetSdk = 36
-        versionCode = 89
-        versionName = "0.72.0"
+        versionCode = 92
+        versionName = "0.74.1"
     }
 
     signingConfigs {
@@ -49,7 +48,7 @@ android {
     }
 
     packaging {
-        // META-INF/versions/9/OSGI-INF/MANIFEST.MF: c'è in jsch e in jspecify, all'app non serve
+        // META-INF/versions/9/OSGI-INF/MANIFEST.MF: c'è in jsch (#ta01) e in jspecify, all'app non serve
         resources.excludes += listOf("META-INF/*.version", "DebugProbesKt.bin", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
     }
 
@@ -68,7 +67,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("com.google.android.material:material:1.13.0")
-    // la Box per SFTP
+    // la Box per SFTP (#ta01): la stessa libreria di 151 Health, 151 Storage e 151 Entertainment
     implementation("com.github.mwiede:jsch:0.2.21")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")   // org.json vero nelle prove (quello di Android è uno stub)

@@ -1,0 +1,139 @@
+{
+  "_nota": "#fj9h (24/12: «Full run every time is dumb», «Bios and editor should have the fast tests»): la mappa a mano, UNA fonte. Sezione → i suoi file (modelli: * = un pezzo di nome, ** = qualunque cartella) → i pezzi di tools/test.sh che li provano (`bash tools/test.sh --elenco`). La usa la strada comune delle app: `node ~/Scripts/prove/prove.js --lancia` (sceglie dai file toccati; nel dubbio TUTTE; la notte rifà tutto).",
+  "comandi": {
+    "tutte": "bash tools/test.sh",
+    "solo": "bash tools/test.sh --solo {ids}",
+    "elenco": "bash tools/test.sh --elenco"
+  },
+  "squadra": "151-art",
+  "collega": [
+    ".signing",
+    "local.properties",
+    "keystore.properties"
+  ],
+  "cuore": [
+    {
+      "file": "tools/test.sh",
+      "perche": "il runner: ogni prova passa di qui"
+    },
+    {
+      "file": "tests/sezioni.json",
+      "perche": "questa mappa"
+    },
+    {
+      "file": "build.gradle.kts",
+      "perche": "la build di tutti"
+    },
+    {
+      "file": "settings.gradle.kts",
+      "perche": "la build di tutti"
+    },
+    {
+      "file": "gradle.properties",
+      "perche": "la build di tutti"
+    },
+    {
+      "file": "gradle/**",
+      "perche": "la build di tutti"
+    },
+    {
+      "file": "gradlew",
+      "perche": "la build di tutti"
+    },
+    {
+      "file": ".gitignore",
+      "perche": "decide quali file nuovi esistono per git"
+    }
+  ],
+  "carta": [
+    "**/*.md",
+    "design/**"
+  ],
+  "sempre": [
+    "muri",
+    "lunghi",
+    "niente-di-suo"
+  ],
+  "sezioni": [
+    {
+      "nome": "pc",
+      "cosa": "La porta ai programmi sul PC: finestra, Casa, stanze, indice, anteprime, tasca lato PC.",
+      "file": [
+        "pc/build.gradle.kts",
+        "pc/src/main/kotlin/**",
+        "pc/src/test/**",
+        "pc/src/main/resources/icona.png"
+      ],
+      "prove": [
+        "muri",
+        "pc"
+      ]
+    },
+    {
+      "nome": "pc-programmi",
+      "cosa": "Gli script che il PC lancia (Blender, disegni su carta).",
+      "file": [
+        "pc/src/main/resources/*.py",
+        "tools/prova-colori-3d.sh",
+        "tools/prova-disegno.py"
+      ],
+      "prove": [
+        "muri",
+        "pc",
+        "colori-3d",
+        "disegno"
+      ]
+    },
+    {
+      "nome": "telefono",
+      "cosa": "La tasca sul telefono: schermi, caricamenti, visore, risorse, manifest.",
+      "file": [
+        "app/build.gradle.kts",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/assets/**",
+        "app/src/main/res/**",
+        "app/src/main/java/com/the151universe/art/**",
+        "app/src/test/**"
+      ],
+      "prove": [
+        "muri",
+        "telefono",
+        "apk"
+      ]
+    },
+    {
+      "nome": "box",
+      "cosa": "La Box: BoxFile (gemello di 151 Health) e la sua prova contro un sshd usa-e-getta.",
+      "file": [
+        "app/src/main/java/com/the151universe/box/**",
+        "tools/BoxProva.java"
+      ],
+      "prove": [
+        "muri",
+        "box",
+        "telefono",
+        "apk"
+      ]
+    },
+    {
+      "nome": "niente-di-suo",
+      "cosa": "La prova che nei file e nella storia non c'è un segreto né una cosa di chi costruisce (#66q5 riga 6).",
+      "file": [
+        "tools/niente-di-suo.sh"
+      ],
+      "prove": [
+        "niente-di-suo"
+      ]
+    },
+    {
+      "nome": "misure",
+      "cosa": "Strumenti di misura e foto a mano: nessuna prova del runner li legge.",
+      "file": [
+        "tools/misura-*",
+        "tools/foto-pc.sh",
+        "tools/pc.sh"
+      ],
+      "prove": []
+    }
+  ]
+}

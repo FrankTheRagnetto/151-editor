@@ -8,7 +8,7 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * Ciò che deve vivere più a lungo dello schermo: se Android rifà la pagina (memoria, tema, tablet girato) un
+ * Ciò che deve vivere più a lungo dello schermo (#n8h6): se Android rifà la pagina (memoria, tema, tablet girato) un
  * caricamento continua e la pagina nuova lo ritrova, e una richiesta appena fatta non torna indietro.
  * Si tocca solo dal filo dello schermo; il caricamento gira sul suo.
  */
@@ -18,7 +18,7 @@ object TascaViva {
 
     /** Richieste già vere sullo schermo, finché il PC non dice com'è finita (TascaDati.Attesa); sul disco: vivono oltre l'app. */
     val attese = ArrayList<TascaDati.Attesa>()
-    /** Materiale caricato che il PC non ha ancora in indice: si vede subito in «Upload material» e nella sua stanza. */
+    /** Materiale caricato che il PC non ha ancora in indice: si vede subito in «Upload material» e nella sua stanza (#dnh8, #up20). */
     val inArrivo = ArrayList<TascaDati.InArrivo>()
     private var letti = false
     private const val IN_ARRIVO = "disegni-in-arrivo.json"

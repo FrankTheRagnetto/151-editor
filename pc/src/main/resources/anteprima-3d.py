@@ -1,4 +1,4 @@
-# L'anteprima di un .blend per la tasca e la porta: Blender la disegna (EEVEE, come il render dell'autore),
+# L'anteprima di un .blend per la tasca e la porta (#vw18): Blender la disegna (EEVEE, come il render dell'autore),
 # nella misura in cui la scheda la mostra; la miniatura salvata nel file è 128 px e sul telefono si vedeva sfocata.
 # Camera della scena se c'è (l'inquadratura dell'autore), altrimenti una camera che inquadra tutti gli oggetti visibili.
 import bpy, os, sys, math
@@ -9,6 +9,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apri-3d.py")
 apri(ARG[0])
 out = ARG[1]
 LARGO, ALTO = 640, 400
+POCO = 0.01   # sotto questa parte visibile l'inquadratura dell'autore non mostra niente
 sc = bpy.context.scene
 motori = [m.identifier for m in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
 sc.render.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in motori else "BLENDER_EEVEE_NEXT"
@@ -33,16 +34,12 @@ for m in list(bpy.data.materials) + list(bpy.data.worlds):   # anche il cielo: u
                 presa = l.to_socket; nt.links.remove(l)
                 if presa.type == "RGBA": presa.default_value = (0.5, 0.5, 0.5, 1.0)
 
-cam = sc.camera
-if cam is not None and cam.type == "CAMERA":
-    rx, ry = sc.render.resolution_x * sc.render.pixel_aspect_x, sc.render.resolution_y * sc.render.pixel_aspect_y
-    k = min(LARGO / rx, ALTO / ry)
-    sc.render.resolution_x, sc.render.resolution_y = max(1, round(rx * k)), max(1, round(ry * k))
-else:
+def tutto_in_vista():
+    """Una camera nostra che inquadra tutti gli oggetti visibili; falso se non c'è niente da inquadrare."""
     tipi = {"MESH", "CURVE", "SURFACE", "META", "FONT", "GPENCIL", "GREASEPENCIL", "VOLUME", "POINTCLOUD", "CURVES"}
     punti = [o.matrix_world @ Vector(c) for o in sc.objects if o.type in tipi and o.visible_get() for c in o.bound_box]
     if not punti:
-        sys.exit(3)
+        return False
     lo = Vector((min(p.x for p in punti), min(p.y for p in punti), min(p.z for p in punti)))
     hi = Vector((max(p.x for p in punti), max(p.y for p in punti), max(p.z for p in punti)))
     centro, raggio = (lo + hi) / 2, max((hi - lo).length / 2, 1e-3)
@@ -57,6 +54,43 @@ else:
     cam.rotation_euler = (-verso).to_track_quat("-Z", "Y").to_euler()
     dati.clip_start = dist / 1000; dati.clip_end = dist * 4
     sc.camera = cam
+    return True
+
+
+def quanto_si_vede(png):
+    """La parte dell'immagine che non è trasparente (0..1)."""
+    im = bpy.data.images.load(png, check_existing=False)
+    try:
+        alfa = list(im.pixels)[3::4]
+        return sum(1 for a in alfa if a > 0.02) / max(1, len(alfa))
+    finally:
+        bpy.data.images.remove(im)
+
+
+autore = sc.camera is not None and sc.camera.type == "CAMERA"
+if autore:
+    rx, ry = sc.render.resolution_x * sc.render.pixel_aspect_x, sc.render.resolution_y * sc.render.pixel_aspect_y
+    k = min(LARGO / rx, ALTO / ry)
+    sc.render.resolution_x, sc.render.resolution_y = max(1, round(rx * k)), max(1, round(ry * k))
+elif not tutto_in_vista():
+    sys.exit(3)
 sc.render.resolution_percentage = 100
 sc.render.filepath = out
 bpy.ops.render.render(write_still=True)
+# la scheda usciva vuota quando il fotogramma salvato non mostra niente (un'animazione ferma alla fine, fuori campo) o la camera
+# dell'autore non guarda gli oggetti. Meno dell'1% dell'immagine = si riprova, al massimo tre volte: a metà dell'animazione, al
+# suo inizio, poi con la camera nostra che inquadra tutto (#n8h6)
+def vuota():
+    return quanto_si_vede(out) < POCO
+
+
+if vuota():
+    salvato = sc.frame_current
+    for f in dict.fromkeys(((sc.frame_start + sc.frame_end) // 2, sc.frame_start)):
+        if f == salvato: continue
+        sc.frame_set(f); bpy.ops.render.render(write_still=True)
+        if not vuota(): break
+    else:
+        sc.frame_set(salvato)
+        if autore and tutto_in_vista():
+            bpy.ops.render.render(write_still=True)

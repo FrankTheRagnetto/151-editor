@@ -33,7 +33,7 @@ class TascaTest {
         File(r, "Games/G/project.godot").apply { parentFile.mkdirs(); writeText("config/name=\"G\"\n") }
         File(az, "5.json").writeText(JSONObject().put("tipo", "rinomina").put("rel", "Games/G/project.godot").put("nuovo", "x").toString())
         File(az, "6.json").writeText(JSONObject().put("tipo", "cestina").put("rel", "Games/G/project.godot").toString())
-        assertTrue(tasca.eseguiAzioni().all { it.contains("solo da guardare") }); assertTrue(File(r, "Games/G/project.godot").isFile, "Godot dal telefono si guarda soltanto")
+        assertTrue(tasca.eseguiAzioni().all { it.contains("solo da guardare") }); assertTrue(File(r, "Games/G/project.godot").isFile, "#gd18: Godot dal telefono si guarda soltanto")
     }
 
     @Test fun iVideoCaricatiDiventanoUnToDoDiFilmCraft() {
@@ -51,7 +51,7 @@ class TascaTest {
         assertEquals(emptyList(), daMontare(r), "salvato in FilmCraft: da lì in poi è il suo .fcproj")
     }
 
-    @Test fun iDisegniCaricatiDiventanoCopieBnGrigioSticker() {
+    @Test fun iDisegniCaricatiDiventanoCopieBnGrigioSticker() {   // #r2zh
         val box = cartella(); val r = File(box, "Projects").apply { mkdirs() }; val t = File(box, "tasca")
         val c = File(t, "caricati/Isola").apply { mkdirs() }
         File(c, "foto.jpg").writeText("1"); File(c, "rotta.jpg").writeText("2")
@@ -61,19 +61,19 @@ class TascaTest {
         val d = File(r, "Art/Drawings/Isola")
         assertTrue(File(d, "Photos/foto.jpg").isFile && !File(d, "Photos/$DISEGNI").exists() && !File(d, NUOVO).exists())
         assertEquals(emptyList(), daMontare(r), "un disegno non è un To do di FilmCraft")
-        File(d, "colorato.png").writeText("a mano")   // fuori da Photos: mai convertito
+        File(d, "colorato.png").writeText("dell'utente")   // fuori da Photos: mai convertito
         var giri = 0
         val finto = { foto: List<File>, dove: File -> giri++
             foto.filter { it.name == "foto.jpg" }.forEach { f -> listOf("bw", "grey", "sticker").forEach { File(dove, "${f.nameWithoutExtension} - $it.png").writeText("x") } }
             "disegno: rotta.jpg could not be read: no" }
         assertEquals(listOf("Art/Drawings/Isola/foto"), disegna(r, null, finto))
-        assertTrue(File(d, "rotta - not converted.txt").readText().contains("could not be read"), "una foto rotta lo dice")
+        assertTrue(File(d, "rotta - not converted.txt").readText().contains("could not be read"), "una foto rotta lo dice all'utente")
         assertEquals(emptyList(), disegna(r, null, finto), "rotta e fatta non si rifanno ogni 5 minuti"); assertEquals(1, giri)
-        assertEquals("a mano", File(d, "colorato.png").readText())
+        assertEquals("dell'utente", File(d, "colorato.png").readText())
         assertTrue(Anteprime.risorsa("disegno.py").readText().contains("def converti"), "disegno.py dentro il pacchetto del PC")
     }
 
-    @Test fun unGiocoHaLaSuaCopiaPerIlTelefono() {   // il gioco esportato per il web; cambia una scena = copia nuova
+    @Test fun unGiocoHaLaSuaCopiaPerIlTelefono() {   // #gd4p: il gioco esportato per il web; cambia una scena = copia nuova
         val d = cartella(); File(d, "project.godot").writeText("x"); File(d, "scena.tscn").writeText("a"); File(d, ".godot").mkdirs()
         assertEquals("zip", Tasca.estensioneCopia(Voce(File(d, "project.godot").path, 1, 1)))
         val s = Tasca.stampoGioco(d)
@@ -84,9 +84,9 @@ class TascaTest {
         assertTrue(Tasca.FUORI_DAL_GIOCO.all { "\"$it\"" in script }, "le stesse cartelle fuori dal gioco nello script e nello stampo")
     }
 
-    @Test fun loScriptDeiColoriViaggiaConLApp() {   // senza, ogni .blend dava NullPointer e la tasca restava vecchia
+    @Test fun loScriptDeiColoriViaggiaConLApp() {   // #tv18: senza, ogni .blend dava NullPointer e la tasca restava vecchia
         assertTrue(Tasca.scriptColori().readText().contains("export_scene.gltf"), "colori-3d.py dentro il pacchetto del PC")
-        assertTrue(File(Tasca.scriptColori().parentFile, "apri-3d.py").readText().contains("def apri("), "apri-3d.py accanto: colori-3d.py lo esegue da lì")
+        assertTrue(File(Tasca.scriptColori().parentFile, "apri-3d.py").readText().contains("def apri("), "apri-3d.py accanto: colori-3d.py lo esegue da lì (#n8h6)")
     }
 
     @Test fun indiceECopieDellaTasca() {
@@ -105,7 +105,7 @@ class TascaTest {
         assertEquals(0, File(t, "copie").listFiles()!!.size, "la copia di un progetto sparito si toglie")
     }
 
-    /** Centinaia di .psd arrivati insieme = un giro di ore, e il disegno caricato dal telefono non entrava mai nell'indice.
+    /** 20/12: 560 .psd arrivati insieme = un giro di ore, e il disegno caricato dal telefono non entrava mai nell'indice.
      *  Ora l'indice esce subito con tutte le voci, e le copie oltre il tempo del giro restano per il giro dopo. */
     @Test fun leCopieNonFermanoLIndice() {
         val box = cartella(); val r = File(box, "Projects"); val t = File(box, "tasca")
@@ -121,7 +121,7 @@ class TascaTest {
         assertEquals(0, tasca.aggiorna(voci, finto, fino = 0L), "fatte una volta: il giro dopo non ne ha da fare"); assertEquals(5, fatte)
     }
 
-    @Test fun unaCopiaFallitaNonSiRiprovaOgniGiro() {   // un .psb da 4,4 GB ucciso da earlyoom si rilanciava ogni 5 minuti
+    @Test fun unaCopiaFallitaNonSiRiprovaOgniGiro() {   // #oom20: un .psb da 4,4 GB ucciso da earlyoom si rilanciava ogni 5 minuti
         val box = cartella(); val r = File(box, "Projects"); val t = File(box, "tasca")
         val f = File(r, "Art/B/grande.blend").apply { parentFile.mkdirs(); writeText("1") }
         val tasca = Tasca(r, t)
@@ -135,14 +135,14 @@ class TascaTest {
         assertEquals(2, tentativi, "file cambiato: si riprova")
     }
 
-    @Test fun magickHaLaRamATetto() {   // il tetto viaggia nel comando vero di anteprime e copie
+    @Test fun magickHaLaRamATetto() {   // #oom20 #dr66: il tetto viaggia nel comando vero di anteprime e copie
         val c = Pesante.comando(listOf("magick", "a.psd[0]", "-thumbnail", "480x320", "b.png"))
         assertTrue(c.containsAll(MAGICK_LIMITI) && !MAGICK_TMP.startsWith("/tmp"), "magick coi suoi limiti, cache su disco vero")
         assertTrue(c.containsAll(listOf("nice", "-n", "19")) && c.indexOf("nice") < c.indexOf("magick"), "a bassa priorità")
         if (Pesante.tettoDuro) assertTrue(c.take(2) == listOf("systemd-run", "--user") && "MemoryMax=${Pesante.TETTO_MAGICK}" in c && "MemorySwapMax=0" in c, "tetto duro del kernel")
     }
 
-    @Test fun unProgrammaUccisoLasciaIlTestimone() {   // earlyoom uccide magick (o l'Editor muore a metà) → non si riprova in giro
+    @Test fun unProgrammaUccisoLasciaIlTestimone() {   // #dr66: earlyoom uccide magick (o l'Editor muore a metà) → non si riprova in giro
         val d = cartella(); val part = File(d, "x.part.png"); val out = File(d, "x.png"); val t = File(d, "x.none")
         assertFalse(Pesante.esegui(listOf("sh", "-c", "kill -9 \$\$", part.path), part, out, 20, java.util.concurrent.TimeUnit.SECONDS, t))
         assertTrue(t.isFile, "ucciso: il testimone resta"); assertFalse(out.exists() || part.exists())
@@ -150,7 +150,7 @@ class TascaTest {
         assertTrue(out.isFile && !t.exists(), "riuscito: il nome buono, il testimone tolto")
     }
 
-    @Test fun laGuardiaDellaRamFermaAncheIFigliScappati() {   // flatpak (DesignCraft) esce dallo scope; la guardia conta l'albero
+    @Test fun laGuardiaDellaRamFermaAncheIFigliScappati() {   // #dr66: flatpak (DesignCraft) esce dallo scope; la guardia conta l'albero
         val pr = ProcessBuilder("sh", "-c", "sh -c 'exec python3 -c \"b=bytearray(300<<20); import time; time.sleep(30)\"' & wait").start()
         var figli = emptyList<ProcessHandle>()
         repeat(50) { if (figli.isEmpty()) { Thread.sleep(100); figli = pr.toHandle().descendants().toList() } }
@@ -162,7 +162,7 @@ class TascaTest {
         assertTrue(Pesante.aspetta(ProcessBuilder("true").start(), "100M", 5_000), "uno piccolo finisce e basta")
     }
 
-    /** l'anteprima di uno striscione era 4082×11962 px e fermava la stanza a ogni ingresso. */
+    /** #n8h6: l'anteprima di uno striscione era 4082×11962 px e fermava la stanza a ogni ingresso. */
     @Test fun unAnteprimaGiganteSiRimpicciolisce() {
         val d = cartella(); fun png(nome: String, w: Int, h: Int) = File(d, nome).also { javax.imageio.ImageIO.write(java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", it) }
         val grande = png("striscione.png", 600, 3000); val giusta = png("pagina.png", 595, 842); val prima = giusta.readBytes()
@@ -172,13 +172,13 @@ class TascaTest {
         assertFalse(Anteprime.stringi(grande), "una volta sola")
     }
 
-    @Test fun senzaDesignCraftNienteESegnatoImpossibile() {   // una casa di prova senza DesignCraft aveva segnato 15 schede per sempre
+    @Test fun senzaDesignCraftNienteESegnatoImpossibile() {   // #n8h6: una casa di prova senza DesignCraft aveva segnato 15 schede per sempre
         val f = File(cartella(), "libro.indd").apply { writeText("x") }; val v = voce(f); val vero = designcraftInstallato
         try { designcraftInstallato = { false }; assertEquals(null, Anteprime.giaFatta(v)); assertTrue(Anteprime.manca(v), "si riprova quando DesignCraft c'è") }
         finally { designcraftInstallato = vero }
     }
 
-    @Test fun unFileOltreIlTettoHaLaSchedaSemplice() {   // un .psd oltre 1 GiB non accende nessun programma
+    @Test fun unFileOltreIlTettoHaLaSchedaSemplice() {   // #dr66: un .psd oltre 1 GiB non accende nessun programma
         val d = cartella(); val f = File(d, "enorme.psd")
         java.io.RandomAccessFile(f, "rw").use { it.setLength(Pesante.TETTO_FILE + 1) }   // sparso: niente disco vero
         val v = Voce(f.path, f.lastModified(), f.length())
@@ -189,13 +189,13 @@ class TascaTest {
         f.delete()
     }
 
-    @Test fun loScriptDelleAnteprime3dViaggiaConLApp() {   // anteprime dei .blend disegnate da Blender, 640×400
+    @Test fun loScriptDelleAnteprime3dViaggiaConLApp() {   // #vw18: anteprime dei .blend disegnate da Blender, 640×400
         val s = Anteprime.risorsa("anteprima-3d.py").readText()
         assertTrue(s.contains("apri-3d.py") && Tasca.scriptColori().readText().contains("apri-3d.py"), "copia e anteprima aprono il progetto dalla stessa casa")
         assertTrue(s.contains("render.render") && s.contains("LARGO, ALTO = 640, 400"), "anteprima-3d.py dentro il pacchetto del PC")
     }
 
-    @Test fun anteprimaCambiataNomeNuovo() {   // «$id.png» restava per sempre e il telefono teneva la vecchia
+    @Test fun anteprimaCambiataNomeNuovo() {   // #vw18: «$id.png» restava per sempre e il telefono teneva la vecchia
         val box = cartella(); val r = File(box, "Projects"); val t = File(box, "tasca")
         val f = File(r, "Art/Foto/Prova.psd").apply { parentFile.mkdirs() }
         fun psd(c: String) = assertEquals(0, ProcessBuilder("magick", "-size", "40x30", "xc:$c", f.path).start().waitFor())
@@ -226,7 +226,7 @@ class TascaTest {
     private val filmcraft = PROGRAMMI.first { it.nome == "FilmCraft" }
     private fun clip(d: File, vararg nomi: String) = d.apply { mkdirs(); nomi.forEach { File(this, it).writeText(it) }; File(this, NUOVO).writeText("") }
 
-    /** la cartella di clip diventa un progetto vero, una volta sola; le clip sciolte (Demo Project mai salvato) mai più. */
+    /** #fc18: la cartella di clip diventa un progetto vero, una volta sola; le clip sciolte (Demo Project mai salvato) mai più. */
     @Test fun unaCartellaDiClipSiApreComeProgetto() = conFilmcraftFinto("echo giro >> \"\$(dirname \"\$1\")/giri.txt\"; f=\"\$1\"; shift; echo \"\$@\" > \"\$f\"; echo '{\"errors\":[]}'") { aperti ->
         val d = clip(File(cartella(), "Gita al mare"), "b.MOV", "a b.mp4"); val p = File(d, "Gita al mare.fcproj")
         val v = Voce(d.path, 0, 0, cartella = true); val avvisi = java.util.Collections.synchronizedList(ArrayList<String?>()); var finito = 0
@@ -234,8 +234,8 @@ class TascaTest {
         assertEquals(listOf<String?>("Opening Gita al mare in FilmCraft…"), avvisi.toList()); assertEquals(1, finito)
         assertEquals(listOf(listOf("filmcraft", "@@", p.path, "@@")), aperti.toList(), "si apre il progetto, non le clip")
         assertEquals("${d.path}/a b.mp4 ${d.path}/b.MOV", p.readText().trim(), "dentro ci sono tutte le clip")
-        p.writeText("montato a mano")
-        assertEquals(null, apri(filmcraft, d.path)); assertEquals("montato a mano", p.readText(), "un progetto che c'è non si riscrive")
+        p.writeText("montato dall'utente")
+        assertEquals(null, apri(filmcraft, d.path)); assertEquals("montato dall'utente", p.readText(), "un progetto che c'è non si riscrive")
         assertEquals(1, File(d, "giri.txt").readLines().size, "creato una volta"); assertEquals(aperti[0], aperti[1])
         val altro = clip(File(cartella(), "Altro"), "a.mp4"); File(altro, "Nome mio.fcproj").writeText("x")
         apri(filmcraft, altro.path); assertEquals(File(altro, "Nome mio.fcproj").path, aperti.last()[2], "anche con un altro nome")
@@ -252,7 +252,7 @@ class TascaTest {
         assertTrue(apri(filmcraft, d.path)!!.startsWith("FilmCraft could not make the project: ")); assertTrue(aperti.isEmpty())
     }
 
-    /** filmcraft-cli esce 0 anche se scarta delle clip (misurato): il progetto si apre, ma chi lo usa lo sa. */
+    /** filmcraft-cli esce 0 anche se scarta delle clip (misurato 24/12): il progetto si apre, ma l'utente lo sa. */
     @Test fun clipCheFilmcraftNonLegge() = conFilmcraftFinto("echo x > \"\$1\"; echo \"{\\\"errors\\\":[\\\"\$2: media: unsupported\\\"]}\"") { aperti ->
         val d = clip(File(cartella(), "Due"), "a.mp4", "b.mp4")
         assertEquals("FilmCraft could not read a.mp4: the project has the other clips", apri(filmcraft, d.path)); assertEquals(1, aperti.size)
@@ -261,7 +261,7 @@ class TascaTest {
         assertFalse(File(sola, "Sola.fcproj").exists())
     }
 
-    /** aperta in FilmCraft, la cartella resta nella stanza Video e, se è materiale, una scheda sola in «Upload material» del telefono. */
+    /** #fc18: aperta in FilmCraft, la cartella resta nella stanza Video e, se è materiale, una scheda sola in «Upload material» del telefono. */
     @Test fun ilProgettoDelleClipRestaNellaStanzaESulTelefono() {
         val box = cartella(); val r = File(box, "Projects"); val m = File(box, "Material"); val t = File(box, "tasca")
         val v = clip(File(r, "Video/Festa"), "a.mp4"); val u = clip(File(m, "Uploads/Gita"), "a.mp4", "b.mp4")
@@ -282,7 +282,7 @@ class TascaTest {
         assertFalse(gita.isNull("anteprima"), "l'anteprima resta: un fotogramma della clip")
     }
 
-    /** il ✓ della cartella passa al progetto quando nasce, una volta; senza ✓ non si scrive niente. */
+    /** #fc18: il ✓ della cartella passa al progetto quando nasce, una volta; senza ✓ non si scrive niente. */
     @Test fun ilCompletatoPassaAlProgetto() = conFilmcraftFinto("echo '{}' > \"\$1\"") { _ ->
         val r = cartella(); val si = clip(File(r, "Video/Festa"), "a.mp4"); val no = clip(File(r, "Video/Gita"), "a.mp4")
         fun apre(d: File) = apriVoce(filmcraft, Voce(d.path, 0, 0, cartella = true), Segni(r), {}) {}.join(20_000)
@@ -290,10 +290,10 @@ class TascaTest {
         Segni(r).segnaCompletato(si.path, true); Segni(r).segnaCompletato(File(r, "Art/x.blend").path, true)
         apre(si); assertEquals(setOf("Video/Festa/Festa.fcproj", "Art/x.blend"), Segni(r).completati)
         Segni(r).segnaCompletato(File(si, "Festa.fcproj").path, false); apre(si)
-        assertEquals(setOf("Art/x.blend"), Segni(r).completati, "riaprirlo non rimette il ✓ tolto a mano")
+        assertEquals(setOf("Art/x.blend"), Segni(r).completati, "riaprirlo non rimette il ✓ tolto dall'utente")
     }
 
-    /** il progetto di una cartella di clip va nel cestino con la sua cartella, o le clip tornerebbero «To do». */
+    /** #fc18: il progetto di una cartella di clip va nel cestino con la sua cartella, o le clip tornerebbero «To do». */
     @Test fun nelCestinoVaLaCartellaDiClipIntera() {
         val box = cartella(); File(box, ".trash").mkdirs(); val r = File(box, "Projects"); val m = File(box, "Material"); val t = File(box, "tasca")
         val u = clip(File(m, "Uploads/Gita"), "a.mp4"); File(u, "Gita.fcproj").writeText("{}")
@@ -330,7 +330,7 @@ class TascaTest {
         } finally { porta.delete() }
     }
 
-    /** la soglia di memoria è dell'Editor (bin/pc); qui la mette build.gradle.kts, e nessun programma lanciato la deve vedere. */
+    /** #n8h6: la soglia di memoria è dell'Editor (bin/pc); qui la mette build.gradle.kts, e nessun programma lanciato la deve vedere. */
     @Test fun iProgrammiNonEreditanoLaMemoriaDellEditor() {
         assertEquals("131072", System.getenv("MALLOC_MMAP_THRESHOLD_"), "la prova parte come l'Editor vero")
         val d = cartella(); fun ambiente(f: File): String { for (i in 1..100) { if (File(f.path + ".ok").exists()) break; Thread.sleep(50) }; return f.readText() }
@@ -392,7 +392,7 @@ class TascaTest {
     private fun File.esiti(): Map<String, List<String?>> = (JSONObject(File(this, "indice.json").readText()).optJSONArray("esiti") ?: org.json.JSONArray()).let { a ->
         (0 until a.length()).map { a.getJSONObject(it) }.associate { o -> o.getString("file") to listOf(o.getString("esito"), o.getString("rel"), o.optString("nuovoRel").ifEmpty { null }) } }
 
-    /** un rifiuto restava nel registro del PC e il telefono indovinava. Ogni richiesta finita lascia il suo esito nell'indice. */
+    /** #n8h6: un rifiuto restava nel registro del PC e il telefono indovinava. Ogni richiesta finita lascia il suo esito nell'indice. */
     @Test fun ogniRichiestaFinitaHaIlSuoEsito() {
         val box = cartella(); val cestino = File(box, ".trash").apply { mkdirs() }; val r = File(box, "Projects"); val t = File(box, "tasca")
         for (n in listOf("a", "b", "c", "d")) File(r, "Art/$n.blend").apply { parentFile.mkdirs(); writeText(n) }
@@ -422,7 +422,7 @@ class TascaTest {
         File(t, ".esiti.json").writeText("{rotto"); Tasca(r, t).aggiorna(emptyList()); assertEquals(emptySet(), t.esiti().keys, "rotto: si ricomincia, il giro va")
     }
 
-    /** rinominata e subito cestinata: la seconda portava ancora il nome di prima, e il PC la rifiutava. */
+    /** #n8h6: rinominata e subito cestinata: la seconda portava ancora il nome di prima, e il PC la rifiutava. */
     @Test fun laRichiestaColNomeDiPrimaSegueLaRinomina() {
         val box = cartella(); File(box, ".trash").mkdirs(); val r = File(box, "Projects"); val t = File(box, "tasca")
         fun f(p: String) = File(r, p).apply { parentFile.mkdirs(); writeText(p) }
@@ -444,7 +444,7 @@ class TascaTest {
         val e = Tasca(r, t, m).eseguiAzioni(); assertTrue(e.size == 2 && e.all { it.endsWith("fatto") }, "$e"); assertEquals(emptyList(), File(m, "Uploads").list()!!.toList())
     }
 
-    /** due «Isola» caricate di fila prima del giro del PC: la seconda foto prendeva il posto della prima. */
+    /** #n8h6: due «Isola» caricate di fila prima del giro del PC: la seconda foto prendeva il posto della prima. */
     @Test fun dueCaricamentiColloStessoNome() {
         val box = cartella(); val r = File(box, "Projects").apply { mkdirs() }; val m = File(box, "Material"); val t = File(box, "tasca")
         fun carica(cartella: String, nome: String?, foto: String) = File(t, "caricati/$cartella").apply { mkdirs(); File(this, "Isola.jpg").writeText(foto)
@@ -510,7 +510,7 @@ class TascaTest {
         } finally { leggiCartella = vero; segni.setReadable(true); porta.delete() }
     }
 
-    /** per ciò che non si può fare, non per un file che adesso non si legge (la Box caduta). */
+    /** #dr66 vale per ciò che non si può fare, non per un file che adesso non si legge (la Box caduta). */
     @Test fun conLaBoxCadutaAnteprimaECopiaSiRiprovano() {
         val box = cartella(); val r = File(box, "Projects"); val t = File(box, "tasca"); val f = File(r, "Prova.psd").apply { parentFile.mkdirs() }
         assertEquals(0, ProcessBuilder("magick", "-size", "40x30", "xc:red", f.path).start().waitFor())
@@ -531,7 +531,13 @@ class TascaTest {
         val v = voce(psd("vecchia.psd", "xc:red")); val png = Anteprime.giaFatta(v)!!
         assertEquals(0, ProcessBuilder("magick", "-size", "40x30", "xc:none", png.path).start().waitFor()); png.setLastModified(1_000_000L)
         assertEquals(null, Anteprime.giaFatta(v)); assertFalse(png.exists() || Anteprime.manca(v))
+        // bianco tutto trasparente in un PNG grigio a 1 bit (come esce da un .psd vuoto): il lettore di Java lo vedeva pieno
+        val bianco = File(d, "bianco.png"); assertEquals(0, ProcessBuilder("magick", "-size", "40x30", "xc:white", "-transparent", "white", bianco.path).start().waitFor())
+        assertFalse(Anteprime.siVede(bianco), "tutta trasparente anche così")
+        val pieno = File(d, "pieno.png"); assertEquals(0, ProcessBuilder("magick", "-size", "40x30", "xc:white", pieno.path).start().waitFor())
+        assertTrue(Anteprime.siVede(pieno) && Anteprime.siVede(png(d, "mezzo.png")))
     }
+    private fun png(d: File, nome: String) = File(d, nome).also { assertEquals(0, ProcessBuilder("magick", "-size", "40x30", "xc:none", "-fill", "black", "-draw", "point 3,3", it.path).start().waitFor()) }
 
     /** disegno.py gira come gli altri programmi pesanti: uno per volta, col tetto; il tempo massimo vale davvero e l'errore torna. */
     @Test fun disegnoPySottoIlTetto() {

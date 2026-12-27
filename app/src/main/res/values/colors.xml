@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Grigi neutri scuri, mai nero puro; UN solo accento. Li legge anche il PC (Main.kt, Tinte): un posto solo. -->
+    <!-- Grigi neutri scuri (10/12), mai nero puro; UN solo accento. Li legge anche il PC (Main.kt, Tinte): un posto solo. -->
     <color name="fondo">#1E1E1E</color>       <!-- lo sfondo di tutto -->
     <color name="carta">#252525</color>       <!-- le schede, i campi, le finestre -->
     <color name="riga">#303030</color>        <!-- un gradino sopra la carta: dietro le anteprime, i campi nelle finestre -->

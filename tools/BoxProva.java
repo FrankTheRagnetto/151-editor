@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * La Box dell'Editor sul PC: BoxFile contro un sshd usa-e-getta acceso da
+ * La Box dell'Editor (#ta01) sul PC: BoxFile (copia identica di 151 Health) contro un sshd usa-e-getta acceso da
  * tools/test.sh (solo 127.0.0.1, chiavi fatte sul momento, nessun file vero).
  *
  *   java -cp <jsch>:<kotlin-stdlib>:<classi> BoxProva <porta sshd> <porta chiusa> <utente> <chiave> <known> <known sbagliato> <cartella>
@@ -29,7 +29,7 @@ public class BoxProva {
     public static void main(String[] a) throws Exception {
         int porta = Integer.parseInt(a[0]), chiusa = Integer.parseInt(a[1]);
         String user = a[2], chiave = leggi(a[3]), noti = leggi(a[4]), sbagliati = leggi(a[5]), dir = a[6];
-        String base = dir + "/.151-sync/editor/editor/prova";   // <base>/editor/<prova|dati>
+        String base = dir + "/.151-sync/editor/editor/prova";   // <base>/editor/<prova|dati>, come Health (<base>/health/<dir>)
 
         check(BoxFile.sicuro("grafica/b1.txt") && !BoxFile.sicuro("../x") && !BoxFile.sicuro("/etc/passwd")
             && !BoxFile.sicuro("a//b") && !BoxFile.sicuro("a/./b") && !BoxFile.sicuro("a\nb") && !BoxFile.sicuro(""),

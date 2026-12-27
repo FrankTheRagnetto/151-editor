@@ -4,7 +4,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
-/** La coda delle anteprime: l'ultima chiesta per prima, come sul telefono. Dopo uno scorrimento lungo le schede sullo
+/** La coda delle anteprime: l'ultima chiesta per prima, come sul telefono (#ap18). Dopo uno scorrimento lungo le schede sullo
  *  schermo non aspettano tutte quelle passate; [davanti] = richiesta di nuovo mentre era in coda, cioè è tornata sullo schermo. */
 class UltimaPrima : java.util.concurrent.LinkedBlockingDeque<Runnable>() {
     override fun offer(e: Runnable) = offerFirst(e)
@@ -15,14 +15,15 @@ class UltimaPrima : java.util.concurrent.LinkedBlockingDeque<Runnable>() {
  *  Niente anteprima possibile = null (la scheda mostra l'icona del programma). */
 object Anteprime {
     private val dir by lazy { File(cartellaCache(), "anteprime").apply { mkdirs() } }
-    // una alla volta: due magick insieme su .psd giganti erano 9 GB
+    // una alla volta (#dr66): due magick insieme su .psd giganti erano 9 GB
     private val coda = UltimaPrima()
     private val lavoro = java.util.concurrent.ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, coda) { r -> Thread(r).apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
     private val inCorso = java.util.concurrent.ConcurrentHashMap<String, Runnable>()
 
     /** Ricetta dell'anteprima per estensione: cambia come si fa → si alza, e le vecchie si rifanno, anche i .none (blend: render
-     *  640×400; DesignCraft: chiedeva la seconda pagina, chi ne ha una sola restava senza). */
-    val RICETTA = mapOf("blend" to "|r3") + PROGRAMMI.first { it.nome == "DesignCraft" }.estensioni.associateWith { "|r2" }
+     *  640×400, #vw18; r4: il fotogramma salvato vuoto si riprova a metà animazione, #n8h6; DesignCraft: chiedeva la seconda pagina,
+     *  chi ne ha una sola restava senza, #n8h6). */
+    val RICETTA = mapOf("blend" to "|r4") + PROGRAMMI.first { it.nome == "DesignCraft" }.estensioni.associateWith { "|r2" }
     fun chiave(v: Voce) = hash("${v.percorso}|${v.modificato}|${v.dimensione}" + (RICETTA[v.percorso.substringAfterLast('.').lowercase()] ?: ""))
     private fun fatta(v: Voce) = File(dir, chiave(v) + ".png")
     private fun vuota(v: Voce) = File(dir, chiave(v) + ".none")
@@ -48,7 +49,7 @@ object Anteprime {
     }
 
     /** Un'anteprima oltre [LATO] px per lato si rimpicciolisce sul posto. DesignCraft disegna la pagina alla sua misura vera: uno
-     *  striscione usciva 4082×11962 px, 186 MB da aprire, e la pagina si fermava due volte a ogni ingresso nella stanza.
+     *  striscione usciva 4082×11962 px, 186 MB da aprire, e la pagina si fermava due volte a ogni ingresso nella stanza (#n8h6).
      *  La misura si legge dalla testa del file (24 byte), senza aprirlo. Vero = rimpicciolita. */
     fun stringi(f: File): Boolean {
         val t = ByteArray(24); if (!f.isFile || f.inputStream().use { it.read(t) } < 24) return false
@@ -66,14 +67,21 @@ object Anteprime {
         if (siVede(f)) { f.setLastModified(maxOf(System.currentTimeMillis(), CONTROLLATE)); return f }
         f.delete(); vuota(v).writeText(""); return null
     }
-    private const val CONTROLLATE = 1_798_243_200_000L   // 26/12/2026
+    private const val CONTROLLATE = 1_798_329_600_000L   // 27/12/2026 (era 26/12: riguardate una volta col lettore giusto)
 
-    /** C'è almeno un punto non trasparente? Un'immagine tutta trasparente era una scheda vuota: meglio l'icona del programma. */
+    /** C'è almeno un punto non trasparente? Un'immagine tutta trasparente era una scheda vuota: meglio l'icona del programma.
+     *  La guarda lo stesso lettore che la disegna (Skia): quello di Java legge pieno un PNG grigio a 1 bit tutto trasparente
+     *  (bianco con la trasparenza nel tRNS, come esce da un .psd vuoto) e 7 schede restavano vuote senza icona (#n8h6). */
     fun siVede(png: File): Boolean {
-        val i = runCatching { javax.imageio.ImageIO.read(png) }.getOrNull() ?: return true
-        if (!i.colorModel.hasAlpha()) return true
-        val riga = IntArray(i.width)
-        return (0 until i.height).any { y -> i.getRGB(0, y, i.width, 1, riga, 0, i.width).any { it ushr 24 != 0 } }
+        val i = runCatching { org.jetbrains.skia.Image.makeFromEncoded(png.readBytes()) }.getOrNull() ?: return true
+        try {
+            if (i.isOpaque) return true
+            val b = org.jetbrains.skia.Bitmap()
+            try {
+                if (!b.allocPixels(org.jetbrains.skia.ImageInfo.makeA8(i.width, i.height)) || !i.readPixels(b)) return true
+                return b.readPixels()?.any { it != 0.toByte() } ?: true
+            } finally { b.close() }
+        } finally { i.close() }
     }
 
     /** Ancora da fare (né pronta né tentata): il giro del timer la conta fra quelle rimandate. */
@@ -94,7 +102,7 @@ object Anteprime {
         return out.takeIf { it.isFile }
     }
 
-    /** Fa l'anteprima; se non riesce lo segna per sempre (.none), ma solo se il file si legge: con la Box caduta non è il
+    /** Fa l'anteprima; se non riesce lo segna per sempre (.none, #dr66), ma solo se il file si legge: con la Box caduta non è il
      *  file a non potersi fare, e si riprova; lo stesso se il programma che la disegna qui non c'è ([designcraftInstallato]). */
     private fun prepara(v: Voce, out: File) {
         if (!siLegge(v)) return
@@ -107,37 +115,37 @@ object Anteprime {
     private fun disegna(v: Voce, out: File): Boolean {
         val part = File(out.path + ".part.png")
         fun prova(vararg cmd: String) = esegui(cmd.asList(), out, vuota(v))
-        // un disegno: la copia pulita (o la foto, finché non c'è), girata come l'ha scattata il telefono
+        // un disegno (#dnh8): la copia pulita (o la foto, finché non c'è), girata come l'ha scattata il telefono
         if (v.disegno) return prova("magick", sorgente(v) + "[0]", "-auto-orient", "-thumbnail", "640x400", part.path)
-        // una cartella di clip dal telefono: un fotogramma della prima clip, a 1 s (o al primo se è più corta)
+        // una cartella di clip dal telefono (#up20): un fotogramma della prima clip, a 1 s (o al primo se è più corta)
         fun fotogramma(d: File): Boolean {
             val clip = clipDi(d).firstOrNull() ?: return false
             return prova("ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", clip, "-frames:v", "1", "-vf", "scale=640:-2", part.path)
                 || prova("ffmpeg", "-v", "error", "-y", "-i", clip, "-frames:v", "1", "-vf", "scale=640:-2", part.path)
         }
         if (v.cartella) return fotogramma(File(v.percorso))
-        if (Pesante.troppoGrande(v.percorso)) return false   // oltre il tetto: nessun programma, la scheda resta semplice (l'icona)
+        if (Pesante.troppoGrande(v.percorso)) return false   // oltre il tetto (#dr66): nessun programma, la scheda resta semplice (l'icona)
         return when (programmaDi(v.percorso)?.nome) {
             "Aseprite" -> prova("aseprite", "-b", v.percorso, "--frame-range", "0,0", "--save-as", part.path)
             // DesignCraft disegna da sé la prima pagina (anche di un .indd); flatpak: la cartella del file in sola lettura
             "DesignCraft" -> prova(*designcraftCli(v.percorso, part, soloPrima = true).toTypedArray()).also { if (it) stringi(out) }
-            // Blender la disegna dalla camera della scena, 640×400 (la miniatura nel file è 128 px: sfocata sul telefono);
+            // Blender la disegna dalla camera della scena, 640×400 (la miniatura nel file è 128 px: sfocata sul telefono, #vw18);
             // non ci riesce (nessun oggetto, file rotto) → la miniatura del file
             "Blender" -> prova("blender", "-b", "--python", risorsa("anteprima-3d.py").also { risorsa("apri-3d.py") }.path, "--", v.percorso, part.path)
                 || prova("blender-thumbnailer", v.percorso, part.path)
             "Godot" -> immagineGodot(File(v.percorso))?.let { prova("magick", "-background", "none", "-density", "300", it.path, "-thumbnail", "480x320", part.path) } ?: false
             else -> if (File(v.percorso).extension.lowercase() in listOf("psd", "psb")) prova("magick", v.percorso + "[0]", "-thumbnail", "480x320", part.path)
-                // il progetto fatto da una cartella di clip non porta miniatura: resta il fotogramma che la scheda aveva
+                // il progetto fatto da una cartella di clip (#fc18) non porta miniatura: resta il fotogramma che la scheda aveva
                 else dallaZip(v.percorso, part, out) || File(v.percorso).parentFile.let { File(it, NUOVO).isFile && fotogramma(it) }
         }
     }
 
     /** Un download (qui: un'anteprima) si guadagna il nome: .part, exit 0 E dimensione > 0, poi rinomina. Uno per volta, RAM a
-     *  tetto duro ([Pesante]); [testimone] (il .none) resta se il programma è ucciso o l'Editor muore a metà: non si riprova. */
+     *  tetto duro ([Pesante]); [testimone] (il .none) resta se il programma è ucciso o l'Editor muore a metà: non si riprova (#dr66). */
     private fun esegui(cmd: List<String>, out: File, testimone: File? = null): Boolean =
         Pesante.esegui(cmd, File(cmd.last()), out, 60, TimeUnit.SECONDS, testimone)
 
-    /** L'immagine di un gioco Godot: una schermata nella cartella del gioco (screenshot/preview/cover…), altrimenti
+    /** L'immagine di un gioco Godot (#gd18): una schermata nella cartella del gioco (screenshot/preview/cover…), altrimenti
      *  l'icona che il progetto dichiara (`config/icon="res://…"`); null = nessuna (la scheda mostra l'icona di Godot). */
     fun immagineGodot(progetto: File): File? {
         val d = progetto.parentFile

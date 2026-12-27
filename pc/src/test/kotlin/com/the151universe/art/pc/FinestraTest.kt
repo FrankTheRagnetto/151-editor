@@ -39,7 +39,7 @@ class FinestraTest {
 
     /** Tutto ciò che Compose riprende (un `delay` finito, un'animazione) gira sul filo della prova, fra un fotogramma e l'altro.
      *  Col `Dispatchers.Unconfined` di serie un `delay` riprendeva sul filo dei timer MENTRE la prova disegnava: due lucchetti di
-     *  Compose presi in ordine opposto, stallo vero. */
+     *  Compose presi in ordine opposto, stallo vero (24/12: un'ora col lucchetto delle build in mano, #n8h6). */
     private class SulFilo : CoroutineDispatcher() {
         private val coda = ConcurrentLinkedQueue<Runnable>()
         override fun dispatch(context: CoroutineContext, block: Runnable) { coda.add(block) }
@@ -126,7 +126,7 @@ class FinestraTest {
             m.clic(Offset(450f, 125f)); m.scrivi("g"); assertEquals(prima, schede(m), "scrivere in Search non sposta le schede")
             m.scrivi("zzz"); assertEquals(null, m.righe(Tinte.carta, 60..60, 200..700), "nessuna scheda con «gzzz»")
             m.tasto(Key.Escape); assertEquals(prima, schede(m), "Esc svuota la ricerca")
-            // Spazio e Invio non buttano fuori dal campo: quello che si scrive dopo arriva ancora («due parole» restava «due»)
+            // Spazio e Invio non buttano fuori dal campo: quello che si scrive dopo arriva ancora (#n8h6: «swag baller» restava «swag»)
             m.clic(Offset(450f, 125f)); m.scrivi("g"); m.tasto(Key.Spacebar); m.tasto(Key.Enter); m.scrivi("zzz")
             assertEquals(null, m.righe(Tinte.carta, 60..60, 200..700), "dopo Spazio e Invio si scrive ancora in Search")
             m.tasto(Key.Escape); assertEquals(prima, schede(m))
@@ -188,7 +188,7 @@ class FinestraTest {
         }
     }
 
-    /** Una finestra piccola (1366×768 con Plasma al 150%): le sei porte stanno tutte nella finestra, nessuna sotto il bordo (se ne vedevano 3). */
+    /** Una finestra piccola (1366×768 con Plasma al 150%): le sei porte stanno tutte nella finestra, nessuna sotto il bordo (#n8h6: se ne vedevano 3). */
     @Test fun laCasaStaTuttaNellaFinestraPiccola() {
         val d = 1.5f
         // tante altezze: il bordo di sotto spariva solo dove l'arrotondamento al pixel cadeva male (768 e 600 meno la barra del titolo)
@@ -204,7 +204,7 @@ class FinestraTest {
         }
     }
 
-    /** Un `delay` dentro la pagina riprende sul filo della prova, mai su quello dei timer (uno stallo vero nasceva lì). */
+    /** Un `delay` dentro la pagina riprende sul filo della prova, mai su quello dei timer (lo stallo del 24/12 nasceva lì). */
     @Test fun unDelayRiprendeSulFiloDellaProva() {
         val dove = AtomicReference<Thread>()
         val s = scena(200, 100) { LaunchedEffect(Unit) { delay(40); dove.set(Thread.currentThread()) } }

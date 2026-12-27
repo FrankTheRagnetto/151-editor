@@ -7,7 +7,7 @@ local.properties
 *.iml
 .idea/
 .kotlin/
-# firma: il keystore NON si versiona e NON si cancella mai (vedi README)
+# firma: il keystore NON si versiona e NON si cancella mai (vedi docs/LEGGIMI.md)
 .signing/
 *.jks
 *.keystore

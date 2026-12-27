@@ -1,7 +1,7 @@
 # Apre un .blend per la copia 3D e per l'anteprima (colori-3d.py, anteprima-3d.py lo eseguono: una casa sola).
 # Blender, aprendo, calcola tutti i modificatori. Una mesh SENZA facce moltiplicata da Array non si vede e non si esporta,
-# ma si calcola lo stesso: una griglia di punti (1 vertice × 3 Array) può chiedere 4,5 GB solo per aprire,
-# oltre il tetto di RAM della tasca → mai una copia per il telefono. Qui si guarda dentro PRIMA di aprire:
+# ma si calcola lo stesso: la griglia di punti di «The 151 Studio V6» (1 vertice × 3 Array) chiedeva 4,5 GB solo per aprire,
+# oltre il tetto di RAM della tasca → mai una copia per il telefono (#n8h6). Qui si guarda dentro PRIMA di aprire:
 # niente del genere → si apre come sempre; altrimenti si prende la scena con quei modificatori spenti (470 MB).
 # Chi si appoggiava a quei punti (Shrinkwrap sulla griglia: i vertici «a scatti») resta com'è senza lo scatto:
 # una differenza piccola contro nessuna copia.

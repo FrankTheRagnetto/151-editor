@@ -9,7 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** I disegni su carta stanno nella stanza di PhotoCraft, sul PC e nella tasca del telefono (fogli finti). */
+/** #r2zh, #up20: i disegni su carta stanno nella stanza di PhotoCraft, sul PC e nella tasca del telefono (fogli finti, mai quelli veri). */
 class DisegniTest {
     private fun cartella(): File = Files.createTempDirectory(File(System.getenv("XDG_CACHE_HOME")).apply { mkdirs() }.toPath(), "disegni").toFile()
 
@@ -24,13 +24,13 @@ class DisegniTest {
         val r = cartella()
         val a = disegno(r, "Isola", "Isola.jpg", pulito = true)
         val b = disegno(r, "Mare", "Mare 1.jpg", pulito = false); disegno(r, "Mare", "Mare 2.png", pulito = false)
-        File(r, "Art/Drawings/Mare/colorato.png").writeText("a mano")   // un PNG nella cartella del disegno non è una scheda
+        File(r, "Art/Drawings/Mare/colorato.png").writeText("dell'utente")   // un PNG nella cartella del disegno non è una scheda
         val v = disegni(r)
         assertEquals(listOf("Isola", "Mare 1", "Mare 2"), v.map(::nomeDi).sorted())
         assertTrue(v.all { it.disegno && stanzaDi(it)?.nome == "PhotoCraft" }, "tutte nella stanza di PhotoCraft")
         assertEquals(File(a.parentFile.parentFile, "Isola - bw.png").path, sorgente(v.first { nomeDi(it) == "Isola" }), "si apre la copia pulita")
         assertEquals(b.absolutePath, sorgente(v.first { nomeDi(it) == "Mare 1" }), "senza copia ancora: la foto")
-        assertEquals(PROGRAMMI, PORTE, "sei porte: la porta Drawings è andata via")
+        assertEquals(PROGRAMMI, PORTE, "sei porte: la porta Drawings è andata via (#up20)")
         assertNull(programmaDi(a.path))
         assertTrue(eDisegno(a, r, null)); assertFalse(eDisegno(File(a.parentFile.parentFile, "Isola - bw.png"), r, null))
     }
@@ -77,7 +77,7 @@ class DisegniTest {
         assertTrue(o.getString("copia").endsWith(".png")); assertTrue(sorg.endsWith("Isola - bw.png"), "al telefono va la copia pulita")
     }
 
-    /** il materiale caricato va in Material/Uploads/<nome>, disegni in PhotoCraft, video in FilmCraft; il telefono lo elenca. */
+    /** #up20: il materiale caricato va in Material/Uploads/<nome>, disegni in PhotoCraft, video in FilmCraft; il telefono lo elenca. */
     @Test fun ilMaterialeCaricatoVaInMaterialUploads() {
         val box = cartella(); File(box, ".trash").mkdirs()
         val r = File(box, "Projects").apply { mkdirs() }; val m = File(box, "Material").apply { mkdirs() }; val t = File(box, "tasca")
@@ -112,18 +112,18 @@ class DisegniTest {
         val az = File(t, "azioni").apply { mkdirs() }
         File(az, "1.json").writeText("""{"tipo":"cestina","rel":"../Material/Uploads/Isola/Photos/Isola.jpg"}""")
         File(az, "2.json").writeText("""{"tipo":"cestina","rel":"../Material/Altro.txt"}""")
-        File(m, "Altro.txt").writeText("a mano")
+        File(m, "Altro.txt").writeText("dell'utente")
         val esiti = tasca.eseguiAzioni()
         assertTrue(esiti[0].endsWith("fatto"), "$esiti"); assertFalse(File(m, "Uploads/Isola").exists())
         assertTrue(esiti[1].contains("rifiutata") && File(m, "Altro.txt").isFile, "fuori dai caricamenti: mai")
     }
 
     /** Il lavoro dell'utente accanto al disegno non finisce mai nel cestino con lui: solo la foto e ciò che il PC ne ha fatto. */
-    @Test fun nelCestinoSoloLaFotoSeAccantoCELavoroDellUtente() {
+    @Test fun nelCestinoSoloLaFotoSeAccantoCELavoroDiNico() {
         val box = cartella(); File(box, ".trash").mkdirs(); val r = File(box, "Projects")
         fun cestinati() = File(box, ".trash").listFiles()!!.flatMap { it.list()!!.toList() }.filter { it != "meta.json" }.toSet()
         val a = disegno(r, "Isola", "Isola.jpg", pulito = true); val d = File(r, "Art/Drawings/Isola")
-        for (n in listOf("Isola - colori.png", "Isola.pcraft")) File(d, n).writeText("a mano")
+        for (n in listOf("Isola - colori.png", "Isola.pcraft")) File(d, n).writeText("dell'utente")
         assertNull(cestinaDisegno(a, r))
         assertEquals(setOf("Isola - colori.png", "Isola.pcraft", "Photos"), d.list()!!.toSet()); assertFalse(a.exists())
         assertEquals(setOf("Isola.jpg", "Isola - bw.png", "Isola - grey.png", "Isola - sticker.png"), cestinati())
@@ -159,6 +159,6 @@ class DisegniTest {
         val nota = nonConvertita(a); assertEquals("Isola - not converted.txt", nota.name); assertTrue("cannot read .heic" in nota.readText(), nota.readText())
         nota.setLastModified(1_000_000L); disegna(r, null, finto); assertEquals(1_000_000L, nota.lastModified(), "non si riscrive a ogni giro")
         nota.delete(); val jpg = File(a.parentFile, "Isola.jpg").apply { writeText("f"); setReadable(false) }
-        disegna(r, null, finto); assertEquals(listOf(jpg), chiamate.toList()); assertFalse(nota.exists(), "la .jpg adesso non si legge: si riprova, non si segna fallita")
+        disegna(r, null, finto); assertEquals(listOf(jpg), chiamate.toList()); assertFalse(nota.exists(), "la .jpg adesso non si legge: si riprova, la nota non nasce")
     }
 }

@@ -6,18 +6,18 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 
 /** I programmi pesanti delle anteprime e delle copie (magick, Blender, Aseprite, ffmpeg, DesignCraft, disegno.py) non portano mai giù il PC
- *  (un .psd da 8,6 GB porta magick a 4,7 GB di RAM, e il sistema comincia a uccidere programmi).
+ *  (#dr66 #oom20, 20/12: un .psd da 8,6 GB e i .psb da 3–7 GB: magick a 4,7 GB, earlyoom, il messaggio vocale della Machine rotto).
  *  - uno per volta fra Editor e tasca (lucchetto su file in cache + lucchetto del processo), nice 19 e disco a riposo;
  *  - RAM a tetto DURO dal kernel: `systemd-run --user --scope -p MemoryMax`; sfora → il kernel uccide solo lui;
  *  - file oltre [TETTO_FILE]: niente programma, la scheda resta semplice (l'icona del programma);
  *  - [esegui] col testimone: scritto prima di partire, tolto solo a riuscita → ucciso o morto a metà = non si riprova in giro. */
 object Pesante {
-    /** Oltre questo, niente anteprima né copia (misurato: fino a 828 MB riesce sotto il tetto in ≤86 s; 2,9 GB no). */
+    /** Oltre questo, niente anteprima né copia (20/12 sul PC di sviluppo: fino a 828 MB riesce sotto il tetto in ≤86 s; 2,9 GB no). */
     const val TETTO_FILE = 1L shl 30
     /** Tetto di RAM per programma: magick sotto 1 GiB (il resto va su disco), gli altri (render di Blender) 2 GiB. */
     const val TETTO_MAGICK = "1G"
     const val TETTO_ALTRI = "2G"
-    /** disegno.py tiene la foto intera in RAM: 730 MB a 12 megapixel, 2,9 GB a 50 (misurato); oltre ~70 si ferma e lo dice. */
+    /** disegno.py tiene la foto intera in RAM: 730 MB a 12 megapixel, 2,9 GB a 50 (misurato 24/12); oltre ~70 si ferma e lo dice. */
     const val TETTO_DISEGNO = "4G"
 
     fun troppoGrande(percorso: String): Boolean = File(percorso).let { it.isFile && it.length() > TETTO_FILE }
@@ -47,7 +47,7 @@ object Pesante {
     fun byte(t: String): Long = t.dropLast(1).toLong() * when (t.last()) { 'G' -> 1L shl 30; 'M' -> 1L shl 20; else -> 1L }
 
     /** RAM vera (VmRSS) del processo e di tutti i suoi figli: la seconda guardia, per chi scappa dal tetto duro
-     *  (flatpak si fa un cgroup suo: DesignCraft usciva dallo scope) e per i PC senza systemd. */
+     *  (flatpak si fa un cgroup suo: DesignCraft usciva dallo scope, misurato 20/12) e per i PC senza systemd. */
     fun ram(p: ProcessHandle): Long = (listOf(p) + p.descendants().toList()).sumOf { h: ProcessHandle ->
         runCatching { File("/proc/${h.pid()}/status").useLines { r -> r.first { it.startsWith("VmRSS:") }.filter(Char::isDigit).toLong() * 1024 } }.getOrDefault(0L)
     }
@@ -107,6 +107,6 @@ object Pesante {
 }
 
 /** magick con la RAM a tetto anche da sé: oltre, la cache dei pixel va su disco (/var/tmp, non /tmp che è RAM). Misurato
- *  con 256 MiB/512 MiB sotto il tetto duro di 1 GiB: .psd da 50–828 MB riusciti. */
+ *  20/12 con 256 MiB/512 MiB sotto il tetto duro di 1 GiB: .psd da 50–828 MB riusciti (#oom20 #dr66). */
 val MAGICK_LIMITI = listOf("-limit", "memory", "256MiB", "-limit", "map", "512MiB", "-limit", "disk", "16GiB", "-limit", "thread", "2")
 const val MAGICK_TMP = "/var/tmp/151-editor-magick"

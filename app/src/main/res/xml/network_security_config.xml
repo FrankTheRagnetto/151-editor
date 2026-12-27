@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- L'Editor in rete: niente http in chiaro, solo certificati di sistema.
+<!-- L'Editor in rete (#ta01, 01/12/2026), come 151 Health: niente http in chiaro, solo certificati di sistema.
      Un'eccezione sola: la consegna della Box arriva UNA volta dal PC via cavo (adb reverse) su http://127.0.0.1
      (ReteBox.URL_CONSEGNA). La Box stessa è SFTP, che questa regola non tocca: lì vale l'impronta consegnata (BoxFile). -->
 <network-security-config>

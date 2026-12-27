@@ -12,7 +12,7 @@ class TascaDatiTest {
         {"id":"a","rel":"Art/A/eroe.aseprite","programma":"Aseprite","nome":"eroe","cartella":"Art/A","completato":false,"quando":2,"copia":"a.gif","anteprima":"a.png"},
         {"id":"b","rel":"Art/A/vecchio.aseprite","programma":"Aseprite","nome":"vecchio","cartella":"Art/A","completato":true,"quando":9,"copia":null,"anteprima":null},
         {"id":"c","rel":"Art/B/cubo.blend","programma":"Blender","nome":"cubo","cartella":"Art/B","completato":false,"quando":3,"copia":"c.glb","anteprima":null},
-        {"id":"d","rel":"Libri/Quaderno.indd","programma":"DesignCraft","nome":"Quaderno","cartella":"Libri","completato":false,"quando":1,"copia":"d.pdf","anteprima":null}]}"""
+        {"id":"d","rel":"Scuola/Quaderno.indd","programma":"DesignCraft","nome":"Quaderno","cartella":"Scuola","completato":false,"quando":1,"copia":"d.pdf","anteprima":null}]}"""
 
     @Test fun indiceLibreriaEVisori() {
         val i = TascaDati.leggi(testo)
@@ -25,7 +25,8 @@ class TascaDatiTest {
         assertEquals("3d", TascaDati.visore(i.voci[2])); assertEquals("pdf", TascaDati.visore(i.voci[3]))
     }
 
-    @Test fun nomeDeiDisegni() {   // il selettore dà «15180.jpg», il disegno prende il nome del progetto
+    /** #gd18: sei porte come sul PC, Godot l'ultima e solo da guardare. */
+    @Test fun nomeDeiDisegni() {   // #r2zh: il selettore dà «15180.jpg», il disegno prende il nome del progetto
         assertEquals("Isola.jpg", TascaCarica.nomeDisegno("Isola", "15180.jpg", 0, 1))
         assertEquals("Isola 2.png", TascaCarica.nomeDisegno("Isola", "15181.PNG", 1, 3))
         assertEquals("Isola 1.jpg", TascaCarica.nomeDisegno("Isola", null, 0, 2))
@@ -46,12 +47,12 @@ class TascaDatiTest {
         assertEquals("a_b.mp4", TascaDati.nomeFile("a/b.mp4")); assertEquals("clip.mp4", TascaDati.nomeFile("..clip.mp4"))
     }
 
-    /** «Move to Trash» toglie la scheda subito, e non torna finché il PC non l'ha tolta davvero dall'indice. */
+    /** #ap18: «Move to Trash» toglie la scheda subito, e non torna finché il PC non l'ha tolta davvero dall'indice. */
     @Test fun attesePrimaDelPc() {
         val i = TascaDati.leggi(testo)
         val via = TascaDati.Attesa("cestina", "Art/A/eroe.aseprite")
         val nome = TascaDati.Attesa("rinomina", "Art/B/cubo.blend", "Dado")
-        val fatto = TascaDati.Attesa("completato", "Libri/Quaderno.indd", si = true)
+        val fatto = TascaDati.Attesa("completato", "Scuola/Quaderno.indd", si = true)
         val v = TascaDati.conAttese(i, listOf(via, nome, fatto))
         assertEquals(listOf("vecchio", "Dado", "Quaderno"), v.voci.map { it.nome })
         assertTrue(v.voci.last().completato)
@@ -71,7 +72,7 @@ class TascaDatiTest {
         JSONObject().put("file", a.file).put("esito", e).put("rel", a.rel).put("nuovoRel", nuovoRel).toString()
     private fun restano(i: TascaDati.Indice, vararg a: TascaDati.Attesa) = a.filterNot { TascaDati.finita(it, i, 2_000_000L) }
 
-    /** Complete e subito To do; il PC ne ha fatta una sola quando l'indice arriva. Lo schermo dice l'ultima, sempre. */
+    /** #n8h6: Complete e subito To do; il PC ne ha fatta una sola quando l'indice arriva. Lo schermo dice l'ultima, sempre. */
     @Test fun valeLUltimaParola() {
         val si = chiesta(1, "completato", "Art/A/eroe.aseprite", si = true); val no = chiesta(2, "completato", "Art/A/eroe.aseprite", si = false)
         fun fatto(i: TascaDati.Indice, a: List<TascaDati.Attesa>) = TascaDati.conAttese(i, a).voci.first { it.id == "a" }.completato
@@ -86,7 +87,7 @@ class TascaDatiTest {
         a = restano(i, nome, via); assertEquals(listOf(via), a); assertFalse(TascaDati.conAttese(i, a).voci.any { it.id == "a" })
     }
 
-    /** un rifiuto lo sapeva solo il registro del PC, e il telefono teneva il nome nuovo finché l'app viveva. */
+    /** #n8h6: un rifiuto lo sapeva solo il registro del PC, e il telefono teneva il nome nuovo finché l'app viveva. */
     @Test fun unRifiutoSiDiceELaSchedaTorna() {
         val a = chiesta(1, "rinomina", "Art/A/eroe.aseprite", "vecchio"); val i = conEsiti(testo, esito(a, "c'è già"))
         assertEquals(emptyList<TascaDati.Attesa>(), restano(i, a)); assertEquals("eroe", TascaDati.conAttese(i, restano(i, a)).voci[0].nome)
@@ -98,7 +99,7 @@ class TascaDatiTest {
         assertTrue(chiesta(2, "completato", "x", si = true).let { TascaDati.rifiuto(it, conEsiti(testo, esito(it, "altro")))!! }.startsWith("Couldn't mark “eroe” as completed: "))
     }
 
-    /** senza esiti (PC vecchio) la regola di prima; dopo 7 giorni non si aspetta più; il disco ricorda solo le scritte. */
+    /** #n8h6: senza esiti (PC vecchio) la regola di prima; dopo 7 giorni non si aspetta più; il disco ricorda solo le scritte. */
     @Test fun leAttesePassanoAncheDaChiuse() {
         val i = TascaDati.leggi(testo); assertNull(i.esiti)
         val fatta = chiesta(1, "completato", "Art/A/vecchio.aseprite", si = true); val no = chiesta(2, "cestina", "Art/A/eroe.aseprite")
@@ -110,7 +111,7 @@ class TascaDatiTest {
         assertEquals(listOf(fatta, no, nome).map { listOf(it.tipo, it.rel, it.nuovo, it.si, it.nome, it.file, true) }, lette.map { listOf(it.tipo, it.rel, it.nuovo, it.si, it.nome, it.file, it.scritta) })
     }
 
-    /** due caricamenti di fila con lo stesso nome: due cartelle, due schede, e ognuna esce quando arriva la SUA. */
+    /** #n8h6: due caricamenti di fila con lo stesso nome: due cartelle, due schede, e ognuna esce quando arriva la SUA. */
     @Test fun dueCaricamentiConLoStessoNome() {
         val c = List(2) { TascaCarica.cartellaUnica("Isola?") }
         assertTrue("$c", c[0] != c[1] && c.all { it.startsWith("Isola_-") && TascaDati.nomeFile(it) == it })
@@ -126,30 +127,32 @@ class TascaDatiTest {
     }
 
     @Test fun anteprimeNette() {
-        // uno sprite di 37×24 in una scheda di 478×309 px: ×12, pixel tutti uguali, mai sfocato
+        // un cane di prova (37×24) in una scheda del S24 (478×309 px): ×12, pixel tutti uguali, mai sfocato
         assertEquals(444 to 288, TascaDati.misuraAnteprima(37, 24, 478, 309, "Aseprite"))
         // più grande della scheda: resta com'è, la scheda la rimpicciolisce
         assertEquals(700 to 700, TascaDati.misuraAnteprima(700, 700, 478, 309, "Aseprite"))
         // non pixel art: mai toccata (niente ingrandimento sfocato)
         assertEquals(128 to 128, TascaDati.misuraAnteprima(128, 128, 478, 309, "Blender"))
-        // uno striscione da 4082×11962 px chiudeva l'app; si legge ridotto, il resto intero
+        // #n8h6: uno striscione da 4082×11962 px chiudeva l'app; si legge ridotto, il resto intero
         assertEquals(8, TascaDati.unoOgni(4082, 11962)); assertEquals(1, TascaDati.unoOgni(2048, 1280)); assertEquals(2, TascaDati.unoOgni(2049, 10)); assertEquals(1, TascaDati.unoOgni(-1, -1))
     }
 
     private fun voce(rel: String, programma: String = "PhotoCraft", nome: String = "a", materiale: String? = null) =
         TascaDati.Voce("i$rel", rel, programma, nome, "", false, 1, null, null, materiale)
 
-    /** un gioco si cerca col nome che ha sulla scheda, un progetto appena rinominato col nome nuovo. */
+    /** #n8h6: un gioco si cerca col nome che ha sulla scheda, un progetto appena rinominato col nome nuovo. */
     @Test fun laRicercaGuardaAncheIlNome() {
-        val i = TascaDati.Indice(1, listOf(voce("../../Projects/salto-salto/project.godot", "Godot", "Salto Salto"), voce("Art/B/cubo.blend", "Blender", "cubo")))
+        val i = TascaDati.Indice(1, listOf(voce("../../Projects/logistics-arcade/project.godot", "Godot", "Logistics Arcade"), voce("Art/B/cubo.blend", "Blender", "cubo")))
+        assertEquals("No project matches “omino” in To do: 1 in Completed.", TascaDati.niente(" omino ", TascaDati.Filtro.DAFARE, 1))
+        assertEquals("No project matches “omino”.", TascaDati.niente("omino", TascaDati.Filtro.DAFARE, 0)); assertEquals("Nothing here.", TascaDati.niente(" "))
         fun trova(ind: TascaDati.Indice, p: String, q: String) = TascaDati.libreria(ind, p, TascaDati.Filtro.TUTTI, q).map { it.nome }
-        assertEquals(listOf("Salto Salto"), trova(i, "Godot", "Salto Salto"))
-        assertEquals("dal percorso come prima", listOf("Salto Salto"), trova(i, "Godot", " salto-s "))
+        assertEquals(listOf("Logistics Arcade"), trova(i, "Godot", "Logistics Arcade"))
+        assertEquals("dal percorso come prima", listOf("Logistics Arcade"), trova(i, "Godot", " logistics-a "))
         val dopo = TascaDati.conAttese(i, listOf(TascaDati.Attesa("rinomina", "Art/B/cubo.blend", "Dado")))
         assertEquals(listOf("Dado"), trova(dopo, "Blender", "dado")); assertEquals(emptyList<String>(), trova(dopo, "Blender", "sfera"))
     }
 
-    /** «?» e «*» fermavano il caricamento (jolly di jsch); un nome lunghissimo perdeva l'estensione e il PC lo ignorava. */
+    /** #n8h6: «?» e «*» fermavano il caricamento (jolly di jsch); un nome lunghissimo perdeva l'estensione e il PC lo ignorava. */
     @Test fun nomiSicuriPerLaBox() {
         assertEquals("Where_.jpg", TascaDati.nomeFile("Where?.jpg")); assertEquals("a_b_", TascaDati.nomeFile("a*b?"))
         val lungo = TascaDati.nomeFile("x".repeat(300) + ".mp4")
@@ -160,14 +163,14 @@ class TascaDatiTest {
         assertEquals("clip", TascaDati.nomeFile("..")); assertEquals("Gita al mare", TascaDati.nomeFile(" Gita al mare "))
     }
 
-    /** le HEIC il PC non le apre; jpg, png e webp restano byte per byte. */
+    /** #n8h6: le HEIC il PC non le apre; jpg, png e webp restano byte per byte. */
     @Test fun soloIFormatiCheIlPcNonApreSiConvertono() {
         for (m in listOf("image/heic", "image/heif", "image/avif", "image/gif")) assertTrue(m, TascaDati.daConvertire(m, "15180.jpg"))
         for (m in listOf("image/jpeg", "image/png", "image/webp", "IMAGE/JPEG")) assertFalse(m, TascaDati.daConvertire(m, "x.heic"))
         assertTrue(TascaDati.daConvertire(null, "IMG_1.HEIC")); assertFalse(TascaDati.daConvertire(null, "a.PNG")); assertFalse(TascaDati.daConvertire(null, null))
     }
 
-    /** niente selezione dove il PC rifiuterebbe la richiesta (Tasca.esegui: solo Projects e Material/Uploads). */
+    /** #n8h6: niente selezione dove il PC rifiuterebbe la richiesta (Tasca.esegui: solo Projects e Material/Uploads). */
     @Test fun fuoriDaProjectsSiGuardaSoltanto() {
         assertFalse(TascaDati.soloGuarda(voce("Art/a.psd"))); assertFalse(TascaDati.soloGuarda(voce("../Material/Uploads/Isola/Photos/a.jpg", materiale = "Material/Uploads/Isola")))
         assertFalse("un .pcraft salvato accanto a un caricamento", TascaDati.soloGuarda(voce("../Material/Uploads/Isola/a.pcraft")))
@@ -185,7 +188,7 @@ class TascaDatiTest {
         assertEquals("Updated by the PC on 22 Dec, 18:05", TascaDati.aggiornato(t(22, 18), t(24, 20)))
     }
 
-    /** un caricamento appena fatto è subito fra i caricamenti, ed esce quando il PC lo ha in indice (anche «Nome 2»). */
+    /** #up20: un caricamento appena fatto è subito fra i caricamenti, ed esce quando il PC lo ha in indice (anche «Nome 2»). */
     @Test fun caricamentiInArrivo() {
         val a = TascaDati.InArrivo("Isola", 1_000_000L, 1, "arrivo-1.png", "PhotoCraft")
         val vuoto = TascaDati.Indice(5, emptyList())
@@ -210,7 +213,7 @@ class TascaDatiTest {
         assertEquals("quelli della 0.66: disegni", "PhotoCraft", TascaDati.leggiInArrivo("""[{"nome":"V","inizio":1,"quante":1,"anteprima":null}]""").single().programma)
     }
 
-    @Test fun unGiocoSiApreSoloCoiSuoiFile() {
+    @Test fun unGiocoSiApreSoloCoiSuoiFile() {   // #gd4p
         assertEquals("gioco", TascaDati.visore(TascaDati.leggi("""{"aggiornato":1,"voci":[{"id":"g","rel":"Games/g/project.godot","programma":"Godot","nome":"G","cartella":"Games/g","completato":false,"quando":1,"copia":"g-1.zip","anteprima":null}]}""").voci[0]))
         assertTrue(TascaDati.nomeDiGioco("index.wasm")); assertTrue(TascaDati.nomeDiGioco("index.audio.worklet.js"))
         assertFalse(TascaDati.nomeDiGioco("../index.js")); assertFalse(TascaDati.nomeDiGioco("a/b.js")); assertFalse(TascaDati.nomeDiGioco(".nascosto")); assertFalse(TascaDati.nomeDiGioco(""))

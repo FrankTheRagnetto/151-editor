@@ -7,14 +7,14 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
-/** La porta: i programmi veri, mai copie nostre. Ognuno si apre col suo .desktop, così gli aggiornamenti restano loro. */
+/** La porta (#8ahp): i programmi veri, mai copie nostre. Ognuno si apre col suo .desktop, così gli aggiornamenti restano loro. */
 /** [file]: il progetto è la CARTELLA che contiene questo file (Godot: `project.godot`), non il file stesso.
  *  [nuovo]: ciò che il programma vuole in più per partire da un progetto vuoto («New project»). */
 data class Programma(val stanza: String, val nome: String, val desktop: String, val estensioni: List<String>, val file: String? = null,
     val nuovo: List<String> = emptyList())
 
 val PROGRAMMI = listOf(
-    // senza `--empty` FilmCraft può aprirsi sul suo «Demo Project» con le clip finte
+    // senza `--empty` FilmCraft può aprirsi sul suo «Demo Project» con le clip finte (#n8h6)
     Programma("Video", "FilmCraft", "ai.storyteller.filmcraft.desktop", listOf("fcproj"), nuovo = listOf("--empty")),
     Programma("Photo", "PhotoCraft", "ai.storyteller.photocraft.desktop", listOf("pcraft", "psd", "psb", "pdn")),
     Programma("Design", "DesignCraft", "ai.storyteller.designcraft.desktop", listOf("designcraft", "idml", "indd", "indt")),
@@ -28,10 +28,10 @@ const val PROGETTO_GODOT = "project.godot"
 fun programmaDi(f: String): Programma? = f.substringAfterLast('/').let { n -> PROGRAMMI.firstOrNull { it.file == n } }
     ?: f.substringAfterLast('.', "").lowercase().let { e -> PROGRAMMI.firstOrNull { e in it.estensioni } }
 
-/** [cartella]: una cartella di clip dal telefono ([daMontare]); deciso quando la si legge, mai chiesto alla Box mentre si disegna. */
+/** [cartella]: una cartella di clip dal telefono ([daMontare]); deciso quando la si legge, mai chiesto alla Box mentre si disegna (#fs18). */
 /** [nome]: il nome che il progetto si dà (Godot: `config/name`), letto con l'indice; null = dal nome del file. */
-/** [disegno]: la foto di un disegno su carta, percorso = la foto in <cartella>/Photos/ (Disegni.kt): stanza di PhotoCraft. */
-/** [versione]: con quale Godot è fatto il gioco («4.7», da `config/features`), letta con l'indice; null = non si sa. */
+/** [disegno]: la foto di un disegno su carta (#r2zh), percorso = la foto in <cartella>/Photos/ (Disegni.kt): stanza di PhotoCraft. */
+/** [versione]: con quale Godot è fatto il gioco («4.7», da `config/features`), letta con l'indice; null = non si sa (#gz18). */
 data class Voce(val percorso: String, val modificato: Long, val dimensione: Long, val cartella: Boolean = false, val nome: String? = null,
                 val disegno: Boolean = false, val versione: String? = null)
 
@@ -107,22 +107,22 @@ fun godotInstallato(): String? = runCatching {
     p.inputStream.bufferedReader().readText().lineSequence().firstNotNullOfOrNull(::versioneBreve)
 }.getOrNull()
 
-/** Godot riscrive project.godot di un gioco fatto con un'altra versione: vero solo se le due si sanno e sono diverse. */
+/** Godot riscrive project.godot di un gioco fatto con un'altra versione (#gz18): vero solo se le due si sanno e sono diverse. */
 fun riscriverebbe(gioco: String?, installato: String?): Boolean = gioco != null && installato != null && gioco != installato
 
-/** Chi lo usa ha detto sì: per lo schermo la voce [v] è ormai di [installato], e non si chiede due volte. Solo in memoria: project.godot lo
+/** L'utente ha detto sì: per lo schermo la voce [v] è ormai di [installato], e non si chiede due volte. Solo in memoria: project.godot lo
  *  riscrive Godot, e il giro dopo rilegge la versione vera dal disco. */
 fun confermata(voci: List<Voce>, v: Voce, installato: String?): List<Voce> =
     voci.map { if (it.percorso == v.percorso) it.copy(versione = installato) else it }
 
-/** FilmCraft senza finestra, una casa sola: un progetto nuovo con dentro le [clip]. Sovrascrive: chi chiama guarda prima. */
+/** FilmCraft senza finestra, una casa sola (#fc18): un progetto nuovo con dentro le [clip]. Sovrascrive: chi chiama guarda prima. */
 var filmcraftCli: (File, List<String>) -> List<String> = { progetto, clip ->
     listOf("flatpak", "run", "--command=filmcraft-cli", "ai.storyteller.filmcraft", "--save-as", progetto.path, "import") + clip }
 
-/** Il progetto di una cartella di clip: [file] da aprire (null = non si è potuto fare) e cosa dire a chi lo usa ([avviso]). */
+/** Il progetto di una cartella di clip: [file] da aprire (null = non si è potuto fare) e cosa dire all'utente ([avviso]). */
 data class Montaggio(val file: File?, val avviso: String? = null)
 
-/** Una cartella di clip è un progetto vero col suo nome (le clip sciolte finivano nel «Demo Project» mai salvato, che alla
+/** Una cartella di clip è un progetto vero col suo nome (#fc18: le clip sciolte finivano nel «Demo Project» mai salvato, che alla
  *  chiusura chiedeva di salvare e sembrava bloccato). Il .fcproj c'è già → quello, mai riscritto; altrimenti lo fa FilmCraft.
  *  Uno per volta: un secondo doppio clic aspetta e trova il primo. Lento (Box): SOLO in sottofondo.
  *  [nato]: solo quando il progetto nasce adesso (cartella, progetto). */
@@ -144,7 +144,7 @@ data class Montaggio(val file: File?, val avviso: String? = null)
             f.delete()   // un progetto a metà si aprirebbe rotto per sempre
             return no(testo.lines().last().removePrefix("filmcraft-cli: ").ifBlank { "exit ${pr.exitValue()}" }.take(300))
         }
-        // esce bene anche se di qualche clip non sa cosa farsene: «errors» nella sua risposta, e chi lo usa lo deve sapere
+        // esce bene anche se di qualche clip non sa cosa farsene: «errors» nella sua risposta, e l'utente lo deve sapere
         val j = runCatching { JSONObject(testo.substring(testo.indexOf('{'))) }.getOrNull()
         val scartate = j?.optJSONArray("errors")?.let { a -> (0 until a.length()).map { a.getString(it).substringBefore(": ").substringAfterLast('/') } } ?: emptyList()
         if (scartate.size >= clip.size) { f.delete(); return no("it cannot read ${scartate.joinToString()}") }
@@ -160,7 +160,7 @@ fun eseguibile(nome: String): Boolean =
 class ProgrammaAssente(nome: String) : java.io.IOException("$nome not found")
 
 /** L'ambiente di un altro programma: senza la soglia di memoria che il lanciatore (bin/pc) mette per la RAM dell'Editor. Un posto
- *  solo: chi accende un programma vero (qui e in [Pesante]) passa da qui. */
+ *  solo: chi accende un programma vero (qui e in [Pesante]) passa da qui (#n8h6). */
 fun ProcessBuilder.senzaMemoriaEditor(): ProcessBuilder = apply { environment().remove("MALLOC_MMAP_THRESHOLD_") }
 
 /** Fa partire un programma staccato dall'Editor (chiudere l'Editor non lo chiude). `setsid -f` esce bene anche se il programma
@@ -173,13 +173,15 @@ var lancia: (List<String>) -> Unit = { cmd ->
 fun apri(p: Programma, file: String?, nato: (File, File) -> Unit = { _, _ -> }): String? {
     val assente = "${p.nome} isn't installed on this PC"
     if (trovaDesktop(p.desktop) == null) return assente   // prima di montare le clip: FilmCraft senza finestra darebbe un errore oscuro
+    // Box staccata: il programma si apriva lo stesso, su «File not found» (#n8h6)
+    if (file != null && !File(file).exists()) return BOX_NON_APRE
     val m = file?.let(::File)?.takeIf { it.isDirectory }?.let { montaClip(it, nato) }
-    if (m != null && m.file == null) return m.avviso   // niente ripiego sulle clip sciolte
+    if (m != null && m.file == null) return m.avviso   // niente ripiego sulle clip sciolte (#fc18)
     val cmd = comandoPer(p, m?.file?.path ?: file) ?: return assente
     return try { lancia(cmd); m?.avviso } catch (e: ProgrammaAssente) { assente } catch (e: Exception) { "${p.nome} did not start: ${e.message}" }
 }
 
-/** Il doppio clic su una scheda: l'avviso subito, il lavoro (Box, FilmCraft) fuori dal disegno; [aperto] a cose fatte, anche lui fuori.
+/** Il doppio clic su una scheda: l'avviso subito, il lavoro (Box, FilmCraft) fuori dal disegno (#fc18); [aperto] a cose fatte, anche lui fuori.
  *  Il ✓ messo sulla cartella di clip passa al progetto che ne nasce. */
 fun apriVoce(p: Programma, v: Voce, segni: Segni, avvisa: (String?) -> Unit, aperto: () -> Unit): Thread {
     avvisa("Opening ${nomeDi(v)} in ${p.nome}…")
@@ -200,12 +202,12 @@ fun iconaDi(p: Programma): File? {
 }
 
 /** DesignCraft c'è per questo utente? Chiesto a flatpak una volta sola. Senza (un altro utente, una casa di prova) le sue anteprime
- *  non si possono fare ADESSO: non si segnano «impossibili» (15 schede erano rimaste con l'icona per sempre). */
+ *  non si possono fare ADESSO: non si segnano «impossibili» (15 schede erano rimaste con l'icona per sempre, #n8h6). */
 private val designcraftTrovato by lazy { runCatching { ProcessBuilder("flatpak", "info", "ai.storyteller.designcraft").redirectErrorStream(true)
     .redirectOutput(ProcessBuilder.Redirect.DISCARD).start().waitFor() == 0 }.getOrDefault(false) }
 var designcraftInstallato: () -> Boolean = { designcraftTrovato }
 
-/** DesignCraft senza finestra (anteprime, PDF per la tasca), una casa sola: flatpak vede la cartella del file in sola lettura
+/** DesignCraft senza finestra (anteprime, PDF per la tasca), una casa sola (#7uzn): flatpak vede la cartella del file in sola lettura
  *  e quella dell'uscita; [soloPrima] = la prima pagina (per lui le pagine partono da 0), altrimenti tutte. */
 fun designcraftCli(file: String, uscita: File, soloPrima: Boolean = false): List<String> =
     listOf("flatpak", "run", "--filesystem=${File(file).parent}:ro", "--filesystem=${uscita.parent}",

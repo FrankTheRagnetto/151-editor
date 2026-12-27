@@ -8,13 +8,13 @@ import kotlinx.coroutines.isActive
 import org.json.JSONObject
 import java.io.File
 
-/** La misura della fluidità: `pc --misura <out.json>` apre la porta, gira da sola fra le stanze come una mano
+/** La misura della fluidità (#fs18): `pc --misura <out.json>` apre la porta, gira da sola fra le stanze come una mano
  *  (Home → stanza → Home, due giri, subito dopo l'apertura mentre la Box si rilegge), conta i fotogrammi e i blocchi, scrive i numeri ed esce.
  *  Un fotogramma che tarda più di 50 ms è un blocco (si vede: la pagina si ferma). */
 object Misura {
     var uscita: File? = null; private set
     val attiva get() = uscita != null
-    /** `--stanza <nome>`: si apre già dentro quella porta (per le foto delle prove: niente clic finti). */
+    /** `--stanza <nome>`: si apre già dentro quella porta (per le foto delle prove, tools/foto-pc.sh: niente clic finti). */
     var stanzaIniziale: Programma? = null; private set
     fun da(args: Array<String>) {
         args.indexOf("--misura").takeIf { it >= 0 }?.let { uscita = File(args.getOrElse(it + 1) { "/tmp/editor-misura.json" }) }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Un gioco Godot per la tasca del telefono: esporta-gioco.py <project.godot> <uscita.zip> [godot]
+"""Un gioco Godot per la tasca del telefono (#gd4p): esporta-gioco.py <project.godot> <uscita.zip> [godot]
 
 Il gioco si esporta per il web da una COPIA (la cartella vera non si tocca mai: Godot riscrive project.godot e .godot/
 di un gioco fatto con un'altra versione), con un preset nostro: senza thread, perché il visore del telefono (WebView)

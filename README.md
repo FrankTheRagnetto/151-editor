@@ -6,10 +6,10 @@ Part of The 151 Universe family of apps.
 
 ## Download
 
-Version 0.72.0, from the [latest release](https://github.com/FrankTheRagnetto/151-editor/releases/latest):
+From the [latest release](https://github.com/FrankTheRagnetto/151-editor/releases/latest):
 
-- **Linux (x64)**: [151-editor-0.72.0-linux-x64.tar.gz](https://github.com/FrankTheRagnetto/151-editor/releases/latest/download/151-editor-0.72.0-linux-x64.tar.gz) – unpack it and run `./151-editor` (Java is included), then choose the folder where your projects live.
-- **Android**: [151-editor-0.72.0.apk](https://github.com/FrankTheRagnetto/151-editor/releases/latest/download/151-editor-0.72.0.apk)
+- **Linux (x64)**: [151-editor-linux-x64.tar.gz](https://github.com/FrankTheRagnetto/151-editor/releases/latest/download/151-editor-linux-x64.tar.gz) – unpack it and run `./151-editor` (Java is included), then choose the folder where your projects live.
+- **Android**: [151-editor.apk](https://github.com/FrankTheRagnetto/151-editor/releases/latest/download/151-editor.apk)
 
 **Android** – download the APK on the phone, open it and allow your browser to install apps when Android asks. If you already have a copy of this app that you built yourself, uninstall it first: Android does not update an app signed with a different key. Release APKs are signed with the certificate SHA-256 `BA:F6:6C:75:55:C0:EE:8A:72:ED:FF:86:93:2B:78:A5:97:37:A5:8E:F8:B0:FE:D2:27:D2:D9:D6:8C:64:8F:B1` (`apksigner verify --print-certs <file>.apk`).
 
@@ -40,14 +40,14 @@ No account, no ads, no tracking, no cloud service of ours. The phone app's only 
 - Phone: Android 8.0 or newer, and an SFTP server reachable from both PC and phone (port 23 or 22), with the PC seeing the same folder on disk (for example through an `sshfs` or `rclone mount`).
 
 ## Build
-JDK 21 and the Android SDK (compileSdk 36); `tools/test.sh` reads them from `JAVA_HOME` and `ANDROID_HOME`.
+You need JDK 21 (`JAVA_HOME`) and the Android SDK with platform 36 (`ANDROID_HOME`, or `sdk.dir` in `local.properties`). One command each:
 
 ```
-./gradlew assembleRelease              # app/build/outputs/apk/release/ (unsigned without a key)
-./gradlew :pc:createDistributable      # pc/build/compose/binaries/main/app/pc/ (Linux app with its own Java)
-bash tools/pc.sh                       # opens the PC app (builds it the first time)
-bash tools/test.sh                     # JVM tests, builds, permission check, SFTP test against a throwaway sshd; non-zero on failure
+./gradlew assembleRelease              # Android: app/build/outputs/apk/release/ (unsigned without a key)
+./gradlew :pc:createDistributable      # Linux: pc/build/compose/binaries/main/app/pc/ (the app with its own Java; start bin/pc)
 ```
+
+The author's own helpers, `bash tools/pc.sh` (opens the PC app, builds it the first time) and `bash tools/test.sh` (JVM tests, builds, permission check, SFTP test against a throwaway sshd; non-zero on failure), expect the JDK in `~/jdk21` and the SDK in `~/Android/Sdk`, and some of their checks need tools from the author's PC: they say which.
 
 Signing is optional. To sign debug and release with your own key, put `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and the keystore in a `.signing/` folder (ignored by git). Without it, debug uses the standard Android debug key and release is unsigned.
 
@@ -59,7 +59,7 @@ Signing is optional. To sign debug and release with your own key, put `keystore.
    The phone keeps it encrypted with a key from the Android Keystore and talks only to that host, with strict host-key checking (`BoxEditor.consegna`, `ReteBox.valida`).
 
 ## How it is built
-Native Kotlin. Phone: minSdk 26, plain Android views, JSch for SFTP, Google's `<model-viewer>` for 3D. PC: Compose Multiplatform for Desktop. The logic of each piece is tested on the JVM (`TascaDatiTest`, `ReteBoxTest`, `PortaTest`, `TascaTest`, `DisegniTest` and others); `tools/BoxProva.java` tests the SFTP client against a local throwaway `sshd`. Code comments are in Italian.
+Native Kotlin. Phone: minSdk 26, plain Android views, JSch for SFTP, Google's `<model-viewer>` for 3D. PC: Compose Multiplatform for Desktop. The logic of each piece is tested on the JVM (`TascaDatiTest`, `ReteBoxTest`, `PortaTest`, `TascaTest`, `DisegniTest` and others); `tools/BoxProva.java` tests the SFTP client against a local throwaway `sshd`. Code comments are in Italian, and so are the developer notes: `docs/LEGGIMI.md` and the map of every piece with its test, `docs/dove-sta-cosa.md`.
 
 ## License
 The app code is released under the MIT License (see `LICENSE`).

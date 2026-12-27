@@ -11,7 +11,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-/** La Box del telefono: la consegna dal PC (una volta, in cassaforte) e la tasca `<casa>/tasca`.
+/** La Box del telefono (#ta01, #ph18): la consegna dal PC (una volta, in cassaforte) e la tasca `<casa>/tasca`.
  *  L'unico posto dove l'app apre la rete (muro in tools/test.sh). */
 object BoxEditor {
     private const val K = "consegna"
@@ -22,19 +22,19 @@ object BoxEditor {
     @Volatile var consegna: ReteBox.Consegna? = null; private set
     @Volatile var ultimoErrore: String? = null; private set
     /** Una connessione alla Box, usata da uno per volta. Chiave giusta (fair): chi aspetta entra in ordine, così l'indice e le
-     *  richieste non restano dietro a 90 anteprime. */
+     *  richieste non restano dietro a 90 anteprime (#ap18). */
     private class Corsia {
         val chiave = java.util.concurrent.locks.ReentrantLock(true)
         var box: BoxFile? = null
         var usataAlle = 0L
         @Volatile var fermaFino = 0L
     }
-    /** Quante anteprime insieme: una alla volta riempiva una pagina in 4-5 s. Poche: la Box rifiuta chi ne apre troppe. */
+    /** Quante anteprime insieme: una alla volta riempiva una pagina in 4-5 s (#n8h6). Poche: la Box rifiuta chi ne apre troppe. */
     const val CORSIE = 3
     /** La prima è di tutti (indice, richieste, visore), le altre si aprono solo per le anteprime. */
     private val corsie = List(CORSIE) { Corsia() }
     /** Una connessione ferma da più di così non si riusa: dopo il sonno del telefono può essere morta senza saperlo, e una
-     *  richiesta su una connessione morta aspetta ~40 s prima che il keepalive la chiuda («Checking» fisso). */
+     *  richiesta su una connessione morta aspetta ~40 s prima che il keepalive la chiuda (S24 18/12, «Checking» fisso, #ap18). */
     const val FRESCA_MS = 15_000L
 
     /** Legge la consegna dalla cassaforte, una volta (sul filo). La chiama la tasca all'avvio. */
@@ -44,7 +44,7 @@ object BoxEditor {
     }
 
     /** Una volta sola, e chi arriva mentre sta leggendo ASPETTA: prima «caricata» diventava vera prima della consegna,
-     *  e la tasca aperta subito trovava la consegna vuota («SENZA_BOX» al primo avvio). */
+     *  e la tasca aperta subito trovava la consegna vuota («SENZA_BOX» al primo avvio, S24 18/12). */
     @Synchronized private fun carica(app: Context) {
         if (caricata) return
         usa(try { Cassaforte(app).leggi(K) } catch (_: RuntimeException) { null })
@@ -63,7 +63,7 @@ object BoxEditor {
     private fun mappa(o: JSONObject): Map<String, Any?> = o.keys().asSequence().associateWith { o.opt(it) }
 
     /**
-     * La tasca: `<casa del sotto-account>/tasca`, che il PC riempie (indice, copie, anteprime) e da cui prende
+     * La tasca (#ph18): `<casa del sotto-account>/tasca`, che il PC riempie (indice, copie, anteprime) e da cui prende
      * le richieste del telefono. Bloccante, mai sul thread principale; una connessione sua. null = nessuna Box o errore.
      */
     fun <T> tasca(ctx: Context, lavoro: (BoxFile) -> T): T? =

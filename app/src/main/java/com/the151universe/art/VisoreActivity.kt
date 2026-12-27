@@ -30,17 +30,17 @@ import java.io.FileInputStream
 import java.util.concurrent.Executors
 
 /**
- * Il visore della tasca: la copia che il PC ha preparato, scaricata una volta e tenuta in cache.
+ * Il visore della tasca (#ph18): la copia che il PC ha preparato, scaricata una volta e tenuta in cache.
  *  - «3d» (.glb da Blender): model-viewer di Google, in locale (assets/tasca), dito = gira, pizzica = zoom, l'animazione va da sola;
  *  - «immagine» (.gif di Aseprite, .png): a tutto schermo, i pixel netti, la gif in loop;
- *    la scala più grande che entra lasciando 8 dp di sfondo su ogni lato: ogni bordo dell'immagine si vede (
+ *    la scala più grande che entra lasciando 8 dp di sfondo su ogni lato: ogni bordo dell'immagine si vede (#vw18, S24 18/12:
  *    «the left side is cut off»: il fumetto toccava i bordi dello schermo e il suo margine sottile spariva);
  *    per la pixel art un multiplo intero se perde ≤15% (pixel tutti uguali); pizzica = zoom;
  *  - «pdf» (InDesign): le pagine una sotto l'altra (PdfRenderer), 8 dp di sfondo ai lati come le immagini.
- *  - «gioco» (.zip da Godot): il gioco esportato per il web dal PC, aperto qui dentro e giocato col tocco; lo schermo
+ *  - «gioco» (.zip da Godot, #gd4p): il gioco esportato per il web dal PC, aperto qui dentro e giocato col tocco; lo schermo
  *    si gira da solo per un gioco largo (`tasca.json` nello zip dice la sua misura).
- * Tutto schermo: barre del sistema nascoste, uno scorrimento dall'alto o dal basso le riporta per 3 s; il gesto
- * indietro vale al primo colpo. Una copia che non si apre è una frase, mai uno schermo vuoto né un crash.
+ * Tutto schermo (#tv18): barre del sistema nascoste, uno scorrimento dall'alto o dal basso le riporta per 3 s; il gesto
+ * indietro vale al primo colpo (#n8h6). Una copia che non si apre è una frase, mai uno schermo vuoto né un crash.
  * La WebView non va in rete: risponde solo coi file nostri (per un gioco, quelli del suo zip), tutto il resto è rifiutato.
  */
 class VisoreActivity : AppCompatActivity() {
@@ -92,7 +92,7 @@ class VisoreActivity : AppCompatActivity() {
 
     /**
      * Le barre via. BEHAVIOR_DEFAULT, non «transient»: con quello il primo gesto indietro riportava solo le barre e ce ne
-     * voleva un secondo; così il gesto passa subito. Le barre riportate dal bordo se ne vanno dopo 3 s.
+     * voleva un secondo (A52s 24/12, 3/3); così il gesto passa subito. Le barre riportate dal bordo se ne vanno dopo 3 s.
      */
     private fun tuttoSchermo() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -139,7 +139,7 @@ class VisoreActivity : AppCompatActivity() {
         settings.mediaPlaybackRequiresUserGesture = false                       // la musica parte col gioco
         settings.allowFileAccess = false; settings.allowContentAccess = false
         isFocusable = true; isFocusableInTouchMode = true
-        keepScreenOn = true   // un gioco fermo sul titolo o giocato col controller: lo schermo non si spegne (se no nero dopo un minuto)
+        keepScreenOn = true   // un gioco fermo sul titolo o giocato col controller: lo schermo non si spegne (A52s: nero dopo 60 s)
         webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse {
                 val u = req.url

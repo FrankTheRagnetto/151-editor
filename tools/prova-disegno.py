@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prova di disegno.py su fogli finti fatti qui: esce non-zero se una cosa si rompe.
+"""Prova di disegno.py (#r2zh) su fogli finti fatti qui (mai disegni veri): esce non-zero se una cosa si rompe.
 1. luce storta e gialla: inchiostro nero pieno, matita chiara TENUTA, carta bianca, piena risoluzione, nulla inventato
 2. foglio storto su un tavolo scuro: trovato, raddrizzato, ritagliato alla sua misura
 3. foglio che riempie la foto: la foto resta intera, stessi pixel"""

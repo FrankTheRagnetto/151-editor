@@ -30,15 +30,15 @@ object Impostazioni {
     /** Come [scelta], ma solo se si raggiunge: per il timer, non raggiungibile = niente da fare. */
     fun cartella(): File? = scelta()?.takeIf { it.isDirectory }
     fun scegli(c: File) = scriviAtomico(f, (runCatching { JSONObject(f.readText()) }.getOrNull() ?: JSONObject()).put("cartella", c.absolutePath).toString(2))
-    /** La cartella della tasca del telefono sulla Box: quella che la chiave del telefono vede. Assente = niente tasca. */
+    /** La cartella della tasca del telefono (#ph18) sulla Box: quella che la chiave del telefono vede. Assente = niente tasca. */
     fun tasca(): File? = runCatching { JSONObject(f.readText()).optString("tasca") }.getOrNull()?.takeIf { it.isNotBlank() }?.let(::File)?.takeIf { it.parentFile?.isDirectory == true }?.apply { mkdirs() }
-    /** La cartella Material della Box: `materiale` in porta.json, altrimenti «Material» accanto alla cartella dei
+    /** La cartella Material della Box (#up20): `materiale` in porta.json, altrimenti «Material» accanto alla cartella dei
      *  progetti se c'è (la Box: Projects e Material fratelli). Null = i caricamenti vanno dove andavano prima. */
     fun materiale(radice: File): File? = runCatching { JSONObject(f.readText()).optString("materiale") }.getOrNull()?.takeIf { it.isNotBlank() }?.let(::File)
         ?.takeIf(::cartellaOMuta) ?: radice.absoluteFile.parentFile?.let { File(it, "Material") }?.takeIf(::cartellaOMuta)
     /** Una cartella, o qualcosa che adesso non risponde: Material muta un attimo non è «assente», o i caricamenti andrebbero in Projects. */
     private fun cartellaOMuta(f: File) = f.isDirectory || (!Files.exists(f.toPath()) && !Files.notExists(f.toPath()))
-    /** Altre cartelle dove cercare i progetti a cartella (Godot) E i file (.fcproj, .psd, .blend…) fuori dalla cartella dei progetti: scelte dall'utente. */
+    /** Altre cartelle dove cercare i progetti a cartella (Godot) E i file (.fcproj, .psd, .blend…) fuori dalla cartella dei progetti: scelte dall'utente (#gd18, #r9zr). */
     fun altre(): List<File> = runCatching { JSONObject(f.readText()).optJSONArray("altre") }.getOrNull()
         ?.let { a -> (0 until a.length()).map { File(a.getString(it)) } }?.filter { it.isDirectory } ?: emptyList()
     fun aggiungiAltra(c: File) {
@@ -93,6 +93,7 @@ private object Lucchetto {
 }
 
 const val BOX_MUTA = "The Box didn't answer: nothing changed"
+const val BOX_NON_APRE = "The Box didn't answer: nothing opened"
 
 /** Un gesto che scrive sulla Box, fuori dal disegno (una Box lenta fermava la finestra). Il gesto torna cosa dire (null = niente);
  *  se lancia, lo si dice. La riga dei messaggi parla sempre dell'ultimo gesto. */
@@ -133,8 +134,8 @@ class Indice(private val radice: File) {
     @Synchronized fun dimentica(visti: Set<String>) { tolti = tolti - visti }
 
     /** Rilegge la cartella. Salta cartelle che iniziano col punto e quelle nascoste; [trovato] a ogni file (per il «cerco… N»).
-     *  16 cartelle lette insieme: la Box risponde una cartella per volta e in fila ci metteva più di 10 minuti.
-     *  [altre]: cartelle fuori (Impostazioni.altre) dove si cercano i progetti a cartella E i file, fino a 3 livelli sotto.
+     *  16 cartelle lette insieme: la Box risponde una cartella per volta e in fila ci metteva più di 10 minuti (PC di sviluppo, 18/12).
+     *  [altre]: cartelle fuori (Impostazioni.altre) dove si cercano i progetti a cartella E i file, fino a 3 livelli sotto (#gd18, #r9zr).
      *  [materiale]: i caricamenti si leggono come Projects: il .pcraft salvato accanto a un disegno caricato è un progetto. */
     fun rileggi(nascoste: Set<String>, ferma: () -> Boolean = { false }, trovato: (Int) -> Unit = {}, altre: List<File> = emptyList(),
                 materiale: File? = Impostazioni.materiale(radice)): List<Voce>? {
@@ -145,10 +146,10 @@ class Indice(private val radice: File) {
             override fun compute() {
                 if (ferma()) return
                 val sotto = ArrayList<Giro>()
-                // la Box a volte cade a metà (SSH i/o timeout): una cartella che non si legge NON è vuota
+                // la Box a volte cade a metà (SSH i/o timeout, PC di sviluppo, 18/12): una cartella che non si legge NON è vuota
                 val figli = (1..3).firstNotNullOfOrNull { t -> leggiCartella(d) ?: run { Thread.sleep(500L * t); null } }
                     ?: run { if (!fuori) falliti += d.absolutePath; return }
-                // un progetto a cartella (Godot): la cartella intera è UN progetto, dentro non si scende
+                // un progetto a cartella (Godot, #gd18): la cartella intera è UN progetto, dentro non si scende
                 for (p in PROGRAMMI) {
                     val f = p.file?.let { nome -> figli.firstOrNull { it.name == nome && it.isFile } } ?: continue
                     val testo = runCatching { f.readText() }.getOrNull() ?: ""   // una lettura sola: la Box è lenta
@@ -178,7 +179,7 @@ class Indice(private val radice: File) {
     }
 }
 
-/** Lo stesso progetto a cartella in due posti (stesso nome: un gioco del PC e la sua copia notturna sulla Box):
+/** Lo stesso progetto a cartella in due posti (stesso nome: un gioco del PC e la sua copia notturna sulla Box, #gd18):
  *  resta quello fuori dalla cartella dei progetti, l'originale; la copia la riscrive la notte e chi la cambiasse perderebbe il lavoro. */
 fun unaVolta(voci: List<Voce>, radice: File): List<Voce> {
     val fuori = voci.filter { it.nome != null && programmaDi(it.percorso)?.file != null && !it.percorso.startsWith(radice.absolutePath + "/") }
@@ -190,7 +191,7 @@ fun unaVolta(voci: List<Voce>, radice: File): List<Voce> {
 fun visibili(clip: List<Voce>, voci: List<Voce>, carta: List<Voce>, segni: Segni): List<Voce> =
     ((clip + voci).distinctBy { it.percorso } + carta).filter { !segni.nascosto(it.percorso) }
 
-/** Le cartelle da cui si può cestinare, dal PC e dal telefono: Projects e i caricamenti in Material. */
+/** Le cartelle da cui si può cestinare, dal PC e dal telefono: Projects e i caricamenti in Material (#up20). */
 fun cartelleNostre(radice: File, materiale: File?): List<File> = listOf(radice) + listOfNotNull(caricamenti(materiale))
 /** [f] sta sotto una di [cartelle]? Solo confronto di percorsi, mai disco: chi teme «..» o link passa percorsi canonici. */
 fun sotto(f: File, cartelle: List<File>): Boolean = cartelle.any { f.absolutePath.startsWith(it.absolutePath + "/") }
@@ -199,12 +200,12 @@ fun sotto(f: File, cartelle: List<File>): Boolean = cartelle.any { f.absolutePat
 fun nomeDelProgetto(testo: String): String? =
     testo.lineSequence().firstOrNull { it.startsWith("config/name=") }?.substringAfter('=')?.trim()?.removeSurrounding("\"")?.ifBlank { null }
 
-/** Con quale Godot è fatto: il primo elemento «N.N» di `config/features=PackedStringArray("4.7", "GL Compatibility")`; null se non c'è. */
+/** Con quale Godot è fatto (#gz18): il primo elemento «N.N» di `config/features=PackedStringArray("4.7", "GL Compatibility")`; null se non c'è. */
 fun versioneDelProgetto(testo: String): String? =
     testo.lineSequence().firstOrNull { it.startsWith("config/features=") }
         ?.let { r -> Regex("\"([^\"]*)\"").findAll(r).map { it.groupValues[1] }.firstOrNull { Regex("""\d+\.\d+""").matches(it) } }
 
-/** I file che dicono «qui c'è codice»: la cartella intera resta fuori dalla porta. */
+/** I file che dicono «qui c'è codice»: la cartella intera resta fuori dalla porta (18/12: «so much stuff that I actually didn't make»). */
 val CODICE = setOf(".gitignore", "package.json", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts",
     "Cargo.toml", "pyproject.toml", "CMakeLists.txt", "go.mod", "project.godot")
 

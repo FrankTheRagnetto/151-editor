@@ -1,8 +1,10 @@
 package com.the151universe.art
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -47,57 +49,57 @@ import java.util.Date
 import java.util.concurrent.Executors
 
 /**
- * 151 Editor sul telefono = la tasca dei progetti: sul telefono non si modifica niente.
+ * 151 Editor sul telefono = la tasca dei progetti (#ph18, 18/12: «I'm never supposed to edit anything on the phone»).
  * Casa: le sei porte come sul PC. Porta: la libreria (anteprima, nome, cartella, ✓); tocco = il visore; tieni premuto =
- * la selezione di 151 Storage: completato, cestino, rinomina (richieste al PC) nella barra in basso.
- * «Upload material»: foto di disegni e video del telefono diventano un progetto di PhotoCraft o FilmCraft.
+ * la selezione di 151 Storage (#r9zr): completato, cestino, rinomina (richieste al PC) nella barra in basso.
+ * «Upload material» (#up20): foto di disegni e video del telefono diventano un progetto di PhotoCraft o FilmCraft.
  */
 class TascaActivity : AppCompatActivity() {
     private companion object {
         const val ALTA = 110      // altezza dell'anteprima nella scheda, dp
-        const val BORDO = 16      // il bordo sinistro (e destro) di ogni schermo, dp: tutto parte da qui (erano 33/44/47 px)
+        const val BORDO = 16      // il bordo sinistro (e destro) di ogni schermo, dp: tutto parte da qui (#n8h6: erano 33/44/47 px)
         const val STACCO = 5      // l'aria attorno a ogni scheda, dp: la griglia sporge di tanto e le schede toccano il bordo
         const val OGNI_MS = 60_000L   // con qualcosa in attesa del PC l'elenco si rilegge da solo
     }
-    /** L'indice e le richieste: un filo loro, mai dietro alle anteprime. */
+    /** L'indice e le richieste: un filo loro, mai dietro alle anteprime (#ap18). */
     private val lavoro = Executors.newSingleThreadExecutor()
-    /** Le anteprime: l'ultima chiesta per prima (quelle sullo schermo), e una scheda già scorsa via non si scarica.
-     *  Quelle già sul telefono hanno un filo loro: non aspettano mai la rete. */
+    /** Le anteprime: l'ultima chiesta per prima (quelle sullo schermo), e una scheda già scorsa via non si scarica (#ap18).
+     *  Quelle già sul telefono hanno un filo loro: non aspettano mai la rete (#n8h6). */
     private fun ultimaPrima(quanti: Int) = java.util.concurrent.ThreadPoolExecutor(quanti, quanti, 0, java.util.concurrent.TimeUnit.MILLISECONDS,
         object : java.util.concurrent.LinkedBlockingDeque<Runnable>() { override fun offer(e: Runnable) = offerFirst(e) },
         java.util.concurrent.ThreadPoolExecutor.DiscardPolicy())   // pagina chiusa: chi arriva tardi si lascia cadere
     private val lavoroDisco = ultimaPrima(2)
     private val lavoroRete = ultimaPrima(BoxEditor.CORSIE)
-    /** La ricerca: un filo suo, così la tastiera non aspetta migliaia di schede. */
+    /** La ricerca: un filo suo, così la tastiera non aspetta 1858 schede (#n8h6). */
     private val lavoroCerca = Executors.newSingleThreadExecutor()
     private val mano = Handler(Looper.getMainLooper())
     private val volute = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val attese get() = TascaViva.attese
     private val inArrivo get() = TascaViva.inArrivo
-    /** Lo schermo «Upload material»: le cartelle caricate e «+ New upload». */
+    /** Lo schermo «Upload material» (#up20): le cartelle caricate e «+ New upload». */
     private var materiale = false
     private val vista get() = (indice ?: if (inArrivo.isEmpty()) null else TascaDati.Indice(0, emptyList()))
         ?.let { TascaDati.conInArrivo(TascaDati.conAttese(it, attese), inArrivo) }
-    /** Le immagini in memoria, contate in byte (le anteprime pixel art si allargano a multipli interi). */
+    /** Le immagini in memoria, contate in byte (le anteprime pixel art si allargano a multipli interi, #vw18). */
     private val miniature = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 8).toInt()) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
     private var indice: TascaDati.Indice? = null
     private var porta: TascaDati.Porta? = null
     private var filtro = TascaDati.Filtro.DAFARE
-    /** La ricerca della stanza (come sul PC): resta finché si è nella stessa stanza, si svuota uscendo. */
+    /** La ricerca della stanza (#r9zr, come sul PC): resta finché si è nella stessa stanza, si svuota uscendo. */
     private var cerca = ""
     private lateinit var radice: FrameLayout
     private lateinit var stato: TextView
     private val cache by lazy { File(cacheDir, "tasca").apply { mkdirs() } }
     private val salvato by lazy { File(filesDir, "tasca-indice.json") }
 
-    /** Il nome scelto prima di aprire il selettore: sopravvive se Android rifà la pagina dietro (diventava «clip»). */
+    /** Il nome scelto prima di aprire il selettore: sopravvive se Android rifà la pagina dietro (#n8h6: diventava «clip»). */
     private var nomeNuovo = ""
     private val scegliVideo = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
         if (uris.isNotEmpty()) TascaViva.carica(this, nomeNuovo, uris, TascaDati.tipo("FilmCraft")!!); mostraCarico()
     }
-    /** Foto di disegni su carta: copie fedeli, si aprono in PhotoCraft. */
+    /** Foto di disegni su carta (#r2zh): copie fedeli, si aprono in PhotoCraft. */
     private val scegliDisegni = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
         if (uris.isNotEmpty()) TascaViva.carica(this, nomeNuovo, uris, TascaDati.tipo("PhotoCraft")!!); mostraCarico()
     }
@@ -113,7 +115,7 @@ class TascaActivity : AppCompatActivity() {
         setContentView(radice)
         barre()
         stato = testo("", 13, R.color.testo_piano)
-        // senza consegna (app reinstallata: la chiave del Keystore va via con lei):
+        // senza consegna (app reinstallata: la chiave del Keystore va via con lei) nessuno la richiedeva più dalla 0.61:
         // un tocco sulla riga la chiede al PC (tools/box-consegna.py editor <dev>, cavo dentro), come alla prima volta
         stato.setOnClickListener {
             if (BoxEditor.consegna != null) return@setOnClickListener
@@ -151,10 +153,10 @@ class TascaActivity : AppCompatActivity() {
     }
 
     /**
-     * Le barre del telefono (ora, icone, gesti) non coprono mai la tasca.
-     * Da Android 15 l'app disegna sotto le barre per forza: qui lo fa su ogni telefono (stessa pagina ovunque)
+     * Le barre del telefono (ora, icone, gesti) non coprono mai la tasca (#tb19, S24 18/12: il titolo finiva sotto l'ora).
+     * Da Android 15 l'app disegna sotto le barre per forza: qui lo fa su ogni telefono (stessa pagina sull'A52s e sul S24)
      * e la radice si scosta di quanto sono alte barre e foro della fotocamera.
-     * Sotto si scosta anche della tastiera quando è aperta (dopo una ricerca copriva Complete/Trash/Rename
+     * Sotto si scosta anche della tastiera quando è aperta (#n8h6: dopo una ricerca copriva Complete/Trash/Rename
      * e l'ultima fila dei risultati); prima di Android 11 la sua altezza arriva solo con `adjustResize` (manifest).
      */
     private fun barre() {
@@ -169,7 +171,7 @@ class TascaActivity : AppCompatActivity() {
 
     override fun onRestart() { super.onRestart(); aggiorna() }
 
-    /** In background la connessione si chiude: al ritorno una nuova, mai una morta nel sonno. */
+    /** In background la connessione si chiude: al ritorno una nuova, mai una morta nel sonno (#ap18). */
     override fun onStop() { super.onStop(); mano.removeCallbacks(rileggi); if (!isChangingConfigurations) lavoro.execute { BoxEditor.chiudiTasca() } }
 
     override fun onDestroy() {
@@ -180,7 +182,7 @@ class TascaActivity : AppCompatActivity() {
     }
 
     /** Con la pagina aperta e qualcosa in attesa del PC (un caricamento, una richiesta) l'elenco si rilegge ogni minuto, zitto:
-     *  «On its way to the PC» se ne va da solo. Niente in attesa = nessuna lettura. */
+     *  «On its way to the PC» se ne va da solo (#n8h6). Niente in attesa = nessuna lettura. */
     private val rileggi = object : Runnable {
         override fun run() { if (inArrivo.isNotEmpty() || attese.isNotEmpty()) aggiorna(zitto = true); mano.postDelayed(this, OGNI_MS) }
     }
@@ -196,7 +198,7 @@ class TascaActivity : AppCompatActivity() {
             if (nuovo != null) runCatching { val t = File(filesDir, "tasca-indice.json.${android.os.Process.myPid()}.tmp"); t.writeText(testo); t.renameTo(salvato) }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
-                // lo stesso indice di prima (il PC non l'ha rifatto): niente pagina ridisegnata sotto il dito (sfarfallava,
+                // lo stesso indice di prima (il PC non l'ha rifatto): niente pagina ridisegnata sotto il dito (#fs18: sfarfallava,
                 // e una rinomina appena fatta tornava indietro per un attimo)
                 var cambiato = nuovo != null && nuovo.aggiornato != indice?.aggiornato
                 // pagina nascosta: le attese si chiudono al ritorno (onRestart rilegge), o un rifiuto si direbbe a nessuno
@@ -236,7 +238,7 @@ class TascaActivity : AppCompatActivity() {
     private var lista: RecyclerView? = null
     private var listaDi: Pair<String, TascaDati.Filtro>? = null
     private var posto: Parcelable? = null   // dov'era prima che Android rifacesse la pagina
-    /** La selezione come in 151 Storage: gli id delle schede scelte; le schede della stanza che si vede. */
+    /** La selezione come in 151 Storage (#r9zr): gli id delle schede scelte; le schede della stanza che si vede. */
     private val scelte = LinkedHashSet<String>()
     private var mostrate: List<TascaDati.Voce> = emptyList()
 
@@ -244,7 +246,7 @@ class TascaActivity : AppCompatActivity() {
         val dove = lista?.layoutManager?.onSaveInstanceState()?.takeIf { porta?.let { it.programma to filtro } == listaDi } ?: posto
         posto = null
         lista = null; listaDi = null
-        val scrive = radice.findViewWithTag<View>("cerca")?.hasFocus() == true   // l'indice nuovo arriva mentre si scrive: il campo resta suo
+        val scrive = radice.findViewWithTag<View>("cerca")?.hasFocus() == true   // l'indice nuovo arriva mentre l'utente scrive: il campo resta suo
         radice.removeAllViews()
         (stato.parent as? ViewGroup)?.removeView(stato)
         val p = porta
@@ -255,7 +257,7 @@ class TascaActivity : AppCompatActivity() {
 
     /**
      * Casa: titolo, le sei porte in tre file, «Upload material». Le file si dividono l'altezza che resta (peso 1): la pagina
-     * sta sempre in uno schermo e non scorre;
+     * sta sempre in uno schermo e non scorre (#vw18, S24 18/12: «the main screen is scrollable… it can be made more compact»);
      * l'icona prende lo spazio libero della sua scheda, al massimo 96 dp.
      */
     private fun casa() {
@@ -318,6 +320,11 @@ class TascaActivity : AppCompatActivity() {
         val chip = ChipGroup(this).apply { isSingleSelection = true; isSelectionRequired = true }
         for (f in TascaDati.Filtro.entries) chip.addView(Chip(this).apply {
             text = f.nome; isCheckable = true; isChecked = f == filtro
+            // il filtro scelto è viola d'accento col testo bianco, come sul PC (Stanza.kt); gli altri restano quelli del tema
+            val scelto = intArrayOf(android.R.attr.state_checked); val acceso = intArrayOf(android.R.attr.state_enabled)
+            chipBackgroundColor = ColorStateList(arrayOf(scelto, intArrayOf()), intArrayOf(colore(R.color.accento), chipBackgroundColor?.getColorForState(acceso, Color.TRANSPARENT) ?: Color.TRANSPARENT))
+            setTextColor(ColorStateList(arrayOf(scelto, intArrayOf()), intArrayOf(colore(R.color.bianco), textColors.getColorForState(acceso, colore(R.color.testo)))))
+            checkedIconTint = ColorStateList.valueOf(colore(R.color.bianco))
             setOnClickListener { filtro = f; scelte.clear(); mostra() }
         })
         col.addView(chip)
@@ -330,7 +337,7 @@ class TascaActivity : AppCompatActivity() {
             background = fondo(colore(R.color.carta), 12); setPadding(dp(14), dp(10), dp(48), dp(10))   // a destra il posto della ✕
             setOnEditorActionListener { v, azione, _ ->
                 if (azione != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
-                getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(v.windowToken, 0); v.clearFocus(); true
+                chiudiTastiera(v); true
             }
             doAfterTextChanged { s ->
                 val q = s?.toString().orEmpty()
@@ -347,13 +354,19 @@ class TascaActivity : AppCompatActivity() {
         RecyclerView(this).apply {
             layoutManager = GridLayoutManager(this@TascaActivity, 2)
             lista = this; listaDi = p.programma to filtro
+            // il dito che scorre i risultati chiude la tastiera (il testo cercato resta): copriva metà delle schede
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(r: RecyclerView, come: Int) { if (come == RecyclerView.SCROLL_STATE_DRAGGING && campo.hasFocus()) chiudiTastiera(campo) }
+            })
         }.nella(col)
-        // la barra della selezione: sotto la griglia, dentro la radice già scostata dalle barre del telefono
+        // la barra della selezione: sotto la griglia, dentro la radice già scostata dalle barre del telefono (#tb19)
         col.addView(LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; tag = "scelte"; visibility = View.GONE; background = fondo(colore(R.color.carta)) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)).apply { setMargins(0, dp(6), 0, dp(8)) })
         radice.addView(col)
         filtra(p)
     }
+
+    private fun chiudiTastiera(v: View) { getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(v.windowToken, 0); v.clearFocus() }
 
     /** Quale filtro è il più nuovo: uno vecchio finito dopo non riscrive la pagina. */
     private var turno = 0
@@ -375,9 +388,10 @@ class TascaActivity : AppCompatActivity() {
         scelte.retainAll(voci.filterNot(TascaDati::soloGuarda).map { it.id }.toSet())   // cestinate, sparite o nascoste dalla ricerca: fuori
         radice.findViewWithTag<TextView>("vuoto")?.apply {
             visibility = if (voci.isEmpty()) View.VISIBLE else View.GONE
-            text = when { indice == null -> "Nothing yet: the PC hasn't sent your projects."; cerca.isNotBlank() -> "No project matches “${cerca.trim()}”."; else -> "Nothing here." }
+            text = when { indice == null -> "Nothing yet: the PC hasn't sent your projects."; else -> TascaDati.niente(cerca, filtro, if (voci.isNotEmpty() || cerca.isBlank() || filtro == TascaDati.Filtro.TUTTI) 0
+                else vista?.let { i -> porta?.let { TascaDati.libreria(i, it.programma, TascaDati.Filtro.TUTTI, cerca).size } } ?: 0) }
         }
-        // le schede già fatte si riusano: rifarle tutte a ogni lettera perdeva fotogrammi; elenco uguale = niente da rifare
+        // le schede già fatte si riusano: rifarle tutte a ogni lettera perdeva fotogrammi (#n8h6); elenco uguale = niente da rifare
         val a = lista?.adapter as? Schede
         if (a == null) { volute.clear(); lista?.adapter = Schede(voci) }
         else if (a.voci != voci) { volute.clear(); a.voci = voci; a.notifyDataSetChanged(); lista?.scrollToPosition(0) }
@@ -408,7 +422,7 @@ class TascaActivity : AppCompatActivity() {
             text = s; textSize = 15f; isAllCaps = false; maxLines = 1; setTextColor(colore(R.color.testo)); setOnClickListener { fai() }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         val fatti = sel.all { it.completato }   // tutti già fatti → «To do»; se no, tutti completati
-        // una parola per bottone: tre ci stanno senza tagliarsi
+        // una parola per bottone: tre ci stanno senza tagliarsi (A52s 20/12: «Mark / Move to / Rename»)
         azione(if (fatti) "To do" else "Complete") {
             val ok = if (fatti) "marked as to do." else "marked completed."
             chiedi(sel.map { attesa("completato", it, si = !fatti) }, if (n == 1) ok.replaceFirstChar { it.uppercase() } else "$n projects $ok")
@@ -486,7 +500,7 @@ class TascaActivity : AppCompatActivity() {
         miniature.get(nome)?.let { return fatto(it) }
         val f = File(cache, "a-$nome")
         fun disegna() {
-            // prima la misura, poi i punti: un'anteprima enorme (4082×11962 = 195 MB) si apre già ridotta, non chiude l'app
+            // prima la misura, poi i punti: un'anteprima enorme (4082×11962 = 195 MB) si apre già ridotta, non chiude l'app (#n8h6)
             val m = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             if (f.isFile) BitmapFactory.decodeFile(f.path, m)
             val leggi = BitmapFactory.Options().apply { inSampleSize = TascaDati.unoOgni(m.outWidth, m.outHeight) }
@@ -536,7 +550,7 @@ class TascaActivity : AppCompatActivity() {
     private fun attesa(tipo: String, x: TascaDati.Voce, nuovo: String = "", si: Boolean = false) = TascaDati.Attesa(tipo, x.rel, nuovo, si, x.nome,
         TascaDati.nomeAzione(System.currentTimeMillis(), java.util.UUID.randomUUID().toString().take(8)))
 
-    /** Le richieste al PC, una per scheda: vere sullo schermo SUBITO, poi scritte nella tasca in un giro solo sul
+    /** Le richieste al PC, una per scheda: vere sullo schermo SUBITO (#ap18), poi scritte nella tasca in un giro solo sul
      *  filo [lavoro], un Toast per tutte; il PC le fa entro pochi minuti. La selezione si chiude. La Box non risponde →
      *  le schede non scritte tornano com'erano e lo si dice. */
     private fun chiedi(lotto: List<TascaDati.Attesa>, ok: String) {
@@ -561,7 +575,8 @@ class TascaActivity : AppCompatActivity() {
     }
 
     /**
-     * «Upload material»: le cartelle caricate, la più nuova in alto, e
+     * «Upload material» (#up20, 20/12: «I see the list of folders containing material and I can add a new one, choose
+     * what app it's gonna be for… give it a name and choose the material»): le cartelle caricate, la più nuova in alto, e
      * «+ New upload» in basso dove arriva il pollice. Tocco su una cartella = la sua stanza, già cercata sul suo nome.
      */
     private fun caricamenti() {
@@ -592,7 +607,7 @@ class TascaActivity : AppCompatActivity() {
                 layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(STACCO), dp(STACCO), dp(STACCO), dp(STACCO)) }
                 background = fondo(colore(R.color.carta), 14); clipToOutline = true
             }
-            v.addView(ImageView(parent.context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(colore(R.color.riga)); tag = "img" },
+            v.addView(ImageView(parent.context).apply { scaleType = ImageView.ScaleType.CENTER_INSIDE; setBackgroundColor(colore(R.color.riga)); tag = "img" },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ALTA)))
             v.addView(testo("", 15, R.color.testo, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(10), dp(8), dp(10), 0); tag = "nome" })
             v.addView(testo("", 12, R.color.testo_piano).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(10), 0, dp(10), 0); tag = "riga" })
@@ -668,7 +683,7 @@ class TascaActivity : AppCompatActivity() {
         }
         TascaViva.carico = null
         finestraCarico?.dismiss(); finestraCarico = null
-        // il caricamento arrivato sulla Box si vede SUBITO fra i caricamenti, con la foto come anteprima
+        // il caricamento arrivato sulla Box si vede SUBITO fra i caricamenti (#dnh8, #up20), con la foto come anteprima
         if (e.errore == null) { porta = null; materiale = true; mostra() }
         MaterialAlertDialogBuilder(this).setTitle(if (e.errore == null) "Uploaded" else "Not finished")
             .setMessage(e.errore?.let { "$it\n\n${e.caricate} of ${c.quante} ${c.cosa} arrived. Try again: all of them are sent again." }

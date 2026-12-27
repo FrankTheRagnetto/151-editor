@@ -1,4 +1,4 @@
-# La copia 3D della tasca: prima dell'export glTF, ogni superficie prende il colore che ha in Blender.
+# La copia 3D della tasca (#tv18): prima dell'export glTF, ogni superficie prende il colore che ha in Blender.
 # L'export glTF capisce solo Principled/Emission con un colore fisso o un'immagine diretta: tutto il resto
 # (Color Ramp, Mix, Glass, Diffuse, immagine che non si trova) usciva BIANCO pieno sul telefono.
 # Si cambia solo la copia in memoria: il .blend non viene mai salvato.
@@ -33,7 +33,7 @@ def a_monte(n, visti=None):
 def rampa_media(n):
     """Il colore che una Color Ramp ha «in media»: con un valore fisso è quello; su un Noise sta attorno alla metà; altrimenti la
     media lungo tutta la rampa, dove ogni tappa pesa per lo spazio che occupa (la media secca delle tappe dava a una cima bianca
-    un terzo del colore: un terreno marrone usciva rosa)."""
+    un terzo del colore: il terreno marrone di «Dino!» usciva rosa)."""
     r, f = n.color_ramp, n.inputs[0]
     if not f.is_linked: return tuple(r.evaluate(f.default_value))[:3] + (1.0,)
     if f.links[0].from_node.type in ('TEX_NOISE', 'TEX_MUSGRAVE'): return tuple(r.evaluate(0.5))[:3] + (1.0,)
@@ -113,7 +113,7 @@ COSENO = 2 / 3   # l'angolo medio sotto cui si guarda una superficie (la media s
 
 def dalla_vista(n, uscita):
     """Quanto vale Layer Weight o Fresnel a un angolo qualunque ([COSENO]), con le formule di Blender. Di fronte esatto vale 0,
-    ma è un punto solo: i muri (nero di fronte, bianco altrove) uscivano neri pieni."""
+    ma è un punto solo: i muri di «The 151 Studio V6» (nero di fronte, bianco altrove) uscivano neri pieni."""
     def fresnel(ior):
         g = ior * ior - 1 + COSENO * COSENO
         if g <= 0: return 1.0
@@ -213,7 +213,7 @@ uscita = ARG[1]
 bpy.ops.export_scene.gltf(filepath=uscita, export_format='GLB', export_animations=True, export_apply=True)
 
 # niente da vedere in 3D (uno schizzo a matita, una scena vuota): nessuna copia è meglio di una vuota, che sul telefono
-# si apriva su «This copy didn't open»
+# si apriva su «This copy didn't open» (#n8h6: 14 progetti su 45)
 import json, struct
 with open(uscita, 'rb') as f:
     f.seek(12); lungo = struct.unpack('<I', f.read(4))[0]; f.seek(20); dentro = json.loads(f.read(lungo))

@@ -5,9 +5,10 @@ import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
 /**
- * I disegni su carta. Una scheda = una foto in `<cartella>/Photos/`, dove la cartella è un caricamento in
- * Material/Uploads/<nome> o uno dei primi
+ * I disegni su carta (#r2zh, #up20). Una scheda = una foto in `<cartella>/Photos/`, dove la cartella è un caricamento in
+ * Material/Uploads/<nome> (#up20, 20/12: «on photocraft in the list I should see my uploaded drawing») o uno dei primi
  * in Art/Drawings/<nome>. Sta nella stanza di PhotoCraft e si apre lì, sulla sua copia fedele. Le copie le fa [disegna].
+ * (La porta «Drawings» del #dnh8 è andata via con #up20: «it also messed up the design craft button».)
  */
 
 /** Le porte della Casa: i sei programmi. */
@@ -15,7 +16,7 @@ val PORTE = PROGRAMMI
 
 const val CARTELLA_DISEGNI = "Art/Drawings"
 
-/** Il materiale caricato dal telefono: Material/Uploads/<nome>, una cartella per caricamento. */
+/** Il materiale caricato dal telefono (#up20): Material/Uploads/<nome>, una cartella per caricamento. */
 const val CARICAMENTI = "Uploads"
 fun caricamenti(materiale: File?): File? = materiale?.let { File(it, CARICAMENTI) }
 
@@ -56,7 +57,7 @@ private fun ognuno(radice: File, materiale: File?) = cartelleDisegni(radice, mat
 private fun fotoDi(d: File) = figliDi(File(d, "Photos"))
 
 /** I disegni: una voce per foto. Data = la più recente fra foto e copia pulita: copia rifatta = id nuovo,
- *  e il telefono riceve la nuova. Legge la Box: mai mentre si disegna lo schermo. Una cartella che non si legge lancia. */
+ *  e il telefono riceve la nuova. Legge la Box: mai mentre si disegna lo schermo (#fs18). Una cartella che non si legge lancia. */
 fun disegni(radice: File, materiale: File? = null): List<Voce> =
     ognuno(radice, materiale).flatMap { d ->
         fotoDi(d).filter(::eFotoDisegno).map { f ->
@@ -65,8 +66,8 @@ fun disegni(radice: File, materiale: File? = null): List<Voce> =
         }
     }
 
-/** Le foto in Photos/ senza la loro copia b/n diventano disegni digitali: quelle del telefono e quelle messe a mano (lo
- *  scanner). Solo ciò che sta in Photos si converte: un PNG colorato a mano nella cartella del disegno non si tocca mai. Una foto
+/** Le foto in Photos/ senza la loro copia b/n diventano disegni digitali (#r2zh): quelle del telefono e quelle messe a mano (lo
+ *  scanner). Solo ciò che sta in Photos si converte: un PNG colorato dall'utente nella cartella del disegno non si tocca mai. Una foto
  *  che non si converte lascia «<foto> - not converted.txt» col motivo e non si riprova ogni 5 minuti; si riprova togliendo quel
  *  file. Una cartella che adesso non si legge aspetta il giro dopo, senza fermare le altre. */
 fun disegna(radice: File, materiale: File?, convertitore: (List<File>, File) -> String = ::disegnoPython): List<String> =
@@ -77,17 +78,17 @@ fun disegna(radice: File, materiale: File?, convertitore: (List<File>, File) -> 
 
 /** Le foto di [d] diventate disegni adesso. */
 private fun disegna(d: File, convertitore: (List<File>, File) -> String): List<File> {
-    fun nonRiuscita(f: File, perche: String) = nonConvertita(f).writeText("This photo was not turned into a drawing.\n\n$perche\n\nDelete this file to try again.\n")
-    // «non risponde» non è «non c'è»: rifare una copia che c'è cancellerebbe i colori che chi lo usa ci ha messo sopra
+    fun lasciaNota(f: File, perche: String) = nonConvertita(f).writeText("This photo was not turned into a drawing.\n\n$perche\n\nDelete this file to try again.\n")
+    // «non risponde» non è «non c'è»: rifare una copia che c'è cancellerebbe i colori che l'utente ci ha messo sopra
     fun daFare(f: File) = !esiste(copiaDi(f, USCITA_PULITA)) && !esiste(nonConvertita(f))
     val tutte = fotoDi(d).sortedBy { it.name }
     val foto = tutte.filter { eFotoDisegno(it) && daFare(it) }
     val errore = if (foto.isEmpty()) "" else convertitore(foto, d)
     val (fatte, mancate) = foto.partition { f -> USCITE_DISEGNO.all { copiaDi(f, it).isFile } }
-    for (f in mancate) if (siLegge(f)) nonRiuscita(f, errore.ifBlank { "unknown reason" })
+    for (f in mancate) if (siLegge(f)) lasciaNota(f, errore.ifBlank { "unknown reason" })
     // la stessa foto accanto in un formato buono (stesso nome) basta: il suo «not converted» la fermerebbe
     for (f in tutte) if (visibile(f, FOTO_ILLEGGIBILI) && daFare(f) && tutte.none { eFotoDisegno(it) && it.nameWithoutExtension == f.nameWithoutExtension })
-        nonRiuscita(f, "The PC cannot read .${f.extension.lowercase()} photos: save it as JPEG and upload it again.")
+        lasciaNota(f, "The PC cannot read .${f.extension.lowercase()} photos: save it as JPEG and upload it again.")
     return fatte.map { File(d, it.name) }
 }
 
@@ -122,7 +123,7 @@ fun rinominaDisegno(foto: File, nuovo: String, sposta: (File, File, () -> Unit) 
     var arrivo = mosse.last().second
     val d = cartellaDisegno(foto); val dd = File(d.parentFile, n)
     if (fotoDi(d).count(::eFotoDisegno) == 1) {   // è tutto il disegno: la cartella prende il nome con lui
-        // un altro disegno si chiama già così: due schede uguali, e questa cartella resterebbe col nome vecchio
+        // un altro disegno si chiama già così: due schede uguali, e questa cartella resterebbe col nome vecchio (#n8h6)
         if (dd.exists()) throw Rifiutata(ESITO_C_E_GIA, "rifiutata: «${dd.name}» c'è già")
         mosse += d to dd; arrivo = File(dd, "Photos/${arrivo.name}")
     }

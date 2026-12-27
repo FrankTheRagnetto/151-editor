@@ -86,7 +86,7 @@ class PortaTest {
         assertEquals(3, i.rileggi(emptySet())!!.size); assertEquals(0, i.nonLette)
     }
 
-    /** la stanza di una voce si decide senza chiedere al disco (la Box sul disegno fermava la pagina fino a 5 s). */
+    /** #fs18: la stanza di una voce si decide senza chiedere al disco (la Box sul disegno fermava la pagina fino a 5 s). */
     @Test fun stanzaSenzaDisco() {
         assertEquals("FilmCraft", stanzaDi(Voce("/non/esiste/Prova tasca", 0, 0, cartella = true))?.nome, "cartella di clip → Video, senza stat")
         assertNull(stanzaDi(Voce("/non/esiste/cartella", 0, 0)))
@@ -94,32 +94,32 @@ class PortaTest {
         assertTrue(daMontare(r).single().cartella, "daMontare segna le sue voci come cartelle")
     }
 
-    /** un gioco Godot è la CARTELLA con project.godot; dentro non si scende; nome da config/name; immagine dal progetto. */
+    /** #gd18: un gioco Godot è la CARTELLA con project.godot; dentro non si scende; nome da config/name; immagine dal progetto. */
     @Test fun giochiGodot() {
         assertEquals("Godot", programmaDi("/a/Gioco/project.godot")?.nome); assertNull(programmaDi("/a/altro.godot"))
         val r = cartella(); val pc = cartella()
-        File(r, "Games/Salto/project.godot").apply { parentFile.mkdirs(); writeText("[application]\nconfig/name=\"Salto Salto\"\nconfig/icon=\"res://icon.svg\"\n") }
-        File(r, "Games/Salto/icon.svg").writeText("<svg/>")
-        File(r, "Games/Salto/.gitignore").writeText("x")
-        File(r, "Games/Salto/arte/eroe.aseprite").apply { parentFile.mkdirs(); writeText("x") }   // risorsa del gioco, non progetto
-        File(r, "Games/Razzo/Codice/project.godot").apply { parentFile.mkdirs(); writeText("config/name=\"Razzo!\"\n") }   // copia notturna
-        File(pc, "razzo/project.godot").apply { parentFile.mkdirs(); writeText("config/name=\"Razzo!\"\n") }              // l'originale
-        File(pc, "razzo/screenshot.png").writeText("png")
+        File(r, "Games/Bonk/project.godot").apply { parentFile.mkdirs(); writeText("[application]\nconfig/name=\"Tidoidian Bonk\"\nconfig/icon=\"res://icon.svg\"\n") }
+        File(r, "Games/Bonk/icon.svg").writeText("<svg/>")
+        File(r, "Games/Bonk/.gitignore").writeText("x")
+        File(r, "Games/Bonk/arte/eroe.aseprite").apply { parentFile.mkdirs(); writeText("x") }   // risorsa del gioco, non progetto
+        File(r, "Games/Zoing/Codice/project.godot").apply { parentFile.mkdirs(); writeText("config/name=\"Zoing!\"\n") }   // copia notturna
+        File(pc, "zoing/project.godot").apply { parentFile.mkdirs(); writeText("config/name=\"Zoing!\"\n") }              // l'originale
+        File(pc, "zoing/screenshot.png").writeText("png")
         File(pc, "a/b/c/d/profondo/project.godot").apply { parentFile.mkdirs(); writeText("config/name=\"Troppo giù\"\n") }
         val v = Indice(r).rileggi(emptySet(), altre = listOf(pc))!!
-        assertEquals(listOf("Games/Salto/project.godot", "razzo/project.godot"),
+        assertEquals(listOf("Games/Bonk/project.godot", "zoing/project.godot"),
             v.map { it.percorso.removePrefix(r.path + "/").removePrefix(pc.path + "/") }.sorted(), "un gioco una volta, l'originale del PC vince sulla copia")
-        assertEquals(setOf("Salto Salto", "Razzo!"), v.map(::nomeDi).toSet())
+        assertEquals(setOf("Tidoidian Bonk", "Zoing!"), v.map(::nomeDi).toSet())
         assertEquals(v.map { it.nome }.toSet(), Indice(r).salvato()!!.map { it.nome }.toSet(), "il nome resta nell'indice salvato")
-        val bonk = v.first { it.nome == "Salto Salto" }
-        assertEquals(File(r, "Games/Salto"), progettoDi(bonk), "il progetto è la cartella (cestino, Open folder)")
-        assertEquals(File(r, "Games/Salto/icon.svg"), Anteprime.immagineGodot(File(bonk.percorso)), "senza schermata: l'icona del progetto")
-        assertEquals(File(pc, "razzo/screenshot.png"), Anteprime.immagineGodot(File(pc, "razzo/project.godot")), "la schermata prima dell'icona")
+        val bonk = v.first { it.nome == "Tidoidian Bonk" }
+        assertEquals(File(r, "Games/Bonk"), progettoDi(bonk), "il progetto è la cartella (cestino, Open folder)")
+        assertEquals(File(r, "Games/Bonk/icon.svg"), Anteprime.immagineGodot(File(bonk.percorso)), "senza schermata: l'icona del progetto")
+        assertEquals(File(pc, "zoing/screenshot.png"), Anteprime.immagineGodot(File(pc, "zoing/project.godot")), "la schermata prima dell'icona")
         assertEquals("eroe", nomeDi(Voce("/x/eroe.aseprite", 0, 0)), "gli altri programmi: il nome del file come prima")
-        assertEquals("PC: ~/Projects", dove(File(System.getProperty("user.home"), "Projects/razzo"), r), "la cartella dove sta il gioco, come le altre schede")
+        assertEquals("PC: ~/Projects", dove(File(System.getProperty("user.home"), "Projects/zoing"), r), "la cartella dove sta il gioco, come le altre schede")
     }
 
-    /** la versione del gioco da project.godot, nell'indice e nella sua cache; una cache di prima (senza «v») si legge e il giro la completa. */
+    /** #gz18: la versione del gioco da project.godot, nell'indice e nella sua cache; una cache di prima (senza «v») si legge e il giro la completa. */
     @Test fun versioneDelGioco() {
         assertEquals("4.7", versioneDelProgetto("[application]\nconfig/name=\"X\"\nconfig/features=PackedStringArray(\"4.7\", \"GL Compatibility\")\n"))
         assertEquals("4.8", versioneDelProgetto("config/features=PackedStringArray(\"4.8\")\n"))
@@ -138,7 +138,7 @@ class PortaTest {
         Indice(r).rileggi(emptySet()); assertEquals("4.7", Indice(r).salvato()!!.single().versione, "il primo giro completa la cache vecchia")
     }
 
-    /** si chiede solo quando Godot riscriverebbe davvero project.godot; se una delle due versioni non si sa, si apre come sempre. */
+    /** #gz18: si chiede solo quando Godot riscriverebbe davvero project.godot; se una delle due versioni non si sa, si apre come sempre. */
     @Test fun godotRiscriverebbe() {
         assertTrue(riscriverebbe("4.7", "4.8")); assertTrue(riscriverebbe("4.6", "4.8"))
         assertFalse(riscriverebbe("4.8", "4.8")); assertFalse(riscriverebbe(null, "4.8")); assertFalse(riscriverebbe("4.7", null))
@@ -148,7 +148,7 @@ class PortaTest {
         assertTrue(riscriverebbe(dopo[1].versione, "4.8"), "gli altri giochi chiedono ancora")
     }
 
-    /** nelle «altre» cartelle anche i file dei programmi (i film di FilmCraft nel Video); le cartelle di codice restano fuori. */
+    /** #r9zr: nelle «altre» cartelle anche i file dei programmi (i film di FilmCraft nel Video); le cartelle di codice restano fuori. */
     @Test fun fileNelleAltre() {
         val r = cartella(); val pc = cartella()
         File(pc, "Film/x.fcproj").apply { parentFile.mkdirs(); writeText("x") }
@@ -159,7 +159,7 @@ class PortaTest {
         assertEquals("Video", stanzaDi(v.single())?.stanza)
     }
 
-    /** il comando di DesignCraft ha una casa sola; pagina scelta solo per l'anteprima. */
+    /** #7uzn: il comando di DesignCraft ha una casa sola; pagina scelta solo per l'anteprima. */
     @Test fun designcraftUnaCasa() {
         val tutte = designcraftCli("/p/a b/q.indd", File("/c/out.pdf"))
         assertEquals(listOf("flatpak", "run", "--filesystem=/p/a b:ro", "--filesystem=/c", "--command=designcraft-cli",
@@ -173,17 +173,22 @@ class PortaTest {
     @Test fun unProgrammaCheNonCELoDice() {
         val p = PROGRAMMI.first { it.nome == "Blender" }
         val d = File(System.getenv("XDG_DATA_HOME"), "applications/${p.desktop}").apply { parentFile.mkdirs() }
+        val c = Files.createTempFile("a", ".blend").toFile()
         try {
             for (exec in listOf("/non/esiste/blender %f", "blender-che-non-esiste-151 %f")) {
                 d.writeText("[Desktop Entry]\nExec=$exec\n")
-                assertEquals("Blender isn't installed on this PC", apri(p, "/x/a.blend"))
+                assertEquals("Blender isn't installed on this PC", apri(p, c.path))
             }
-        } finally { d.delete() }
+            // il file non c'è (Box staccata): non si apre il programma su «File not found», lo si dice (#n8h6)
+            d.writeText("[Desktop Entry]\nExec=sh %f\n"); val veri = lancia; val partiti = mutableListOf<List<String>>(); lancia = { partiti += it }
+            try { assertEquals(BOX_NON_APRE, apri(p, "/x/non-c-e.blend")); assertTrue(partiti.isEmpty(), "niente parte")
+                assertEquals(null, apri(p, c.path)); assertEquals(1, partiti.size) } finally { lancia = veri }
+        } finally { d.delete(); c.delete() }
         assertEquals("Finto isn't installed on this PC", apri(Programma("X", "Finto", "non.esiste.desktop", emptyList()), null))
         assertTrue(eseguibile("sh") && eseguibile("/bin/sh")); assertFalse(eseguibile("/bin"  + "/non-esiste"))
     }
 
-    /** «New project» di FilmCraft apriva il suo «Demo Project» con le clip finte: parte vuoto; con un progetto niente in più. */
+    /** #n8h6: «New project» di FilmCraft apriva il suo «Demo Project» con le clip finte: parte vuoto; con un progetto niente in più. */
     @Test fun filmcraftNuovoParteVuoto() {
         val d = File(System.getenv("XDG_DATA_HOME"), "applications/${FILMCRAFT.desktop}").apply { parentFile.mkdirs() }
         try {

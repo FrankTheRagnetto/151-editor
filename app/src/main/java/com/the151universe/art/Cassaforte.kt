@@ -12,8 +12,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Dove vive la consegna della Box (chiave dell'apparecchio, impronta della Box) sul telefono.
- * Ogni valore è cifrato AES-GCM con una chiave che sta nella
+ * Dove vive la consegna della Box (chiave dell'apparecchio, impronta della Box) sul telefono (#ta01, 01/12/2026):
+ * la stessa cassaforte di 151 Health (Cassaforte.java). Ogni valore è cifrato AES-GCM con una chiave che sta nella
  * cassaforte di Android (Keystore) e non esce mai dal telefono; il file è privato dell'app (allowBackup=false).
  * Un valore che non si apre più vale «assente»: l'Editor chiede di nuovo la consegna, non si blocca.
  */

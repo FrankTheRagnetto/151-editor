@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Disegno su carta → copia digitale fedele. Niente ridisegnato, niente pulito: solo la luce e il giallo tolti.
+"""Disegno su carta → copia digitale fedele (#r2zh). Niente ridisegnato, niente pulito: solo la luce e il giallo tolti.
 
     python3 disegno.py FOTO [FOTO…] [--uscita CARTELLA]
 
@@ -137,7 +137,7 @@ def converti(lum):
         return (x ** gamma * 255 + 0.5).astype(np.uint8)
     grey = curva(lum, c + 2 * g, nero, 1.0)          # la carta appena sopra la sua grana: i toni restano quelli
     # b/n: il rumore del telefono (meno di un pixel) via prima della soglia, se no la matita chiara si sbriciola in puntini;
-    # poi la carta bianca piena, l'inchiostro nero pieno, la matita più presente
+    # poi la carta bianca piena, l'inchiostro nero pieno, la matita più presente (misure del 20/12 nel registro, #r2zh)
     u8 = Image.fromarray((np.clip(lum, 0, 1) * 255 + 0.5).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))
     l2 = np.asarray(u8, np.float32) / 255
     bw = curva(l2, c - 1.5 * g, nero + 0.05, 1.6)
@@ -178,7 +178,7 @@ def main(argv):
             (w, h), rad = fai(f, uscita)
             print(f"disegno: {os.path.basename(f)} → {w}×{h}{' (foglio raddrizzato)' if rad else ''}")
         except Exception as e:                # una foto rotta non ferma le altre
-            print(f"disegno: {os.path.basename(f)} could not be read: {e}", file=sys.stderr); rotte += 1  # finisce nel «not converted.txt»
+            print(f"disegno: {os.path.basename(f)} could not be read: {e}", file=sys.stderr); rotte += 1  # finisce nel «not converted.txt» dell'utente
     return 1 if rotte else 0
 
 

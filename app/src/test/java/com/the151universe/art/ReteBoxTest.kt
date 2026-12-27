@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** La porta di riserva: dove un operatore mobile blocca la 23 si guardava (BoxFile → 22) ma non si caricava. */
+/** La porta di riserva (#n8h6): dove un operatore mobile blocca la 23 si guardava (BoxFile → 22) ma non si caricava. */
 class ReteBoxTest {
     private fun consegna(porta: Int) = ReteBox.valida(mapOf("app" to "editor", "host" to "box.esempio", "port" to porta, "user" to "u",
         "key" to "PRIVATE KEY finta", "known" to "x", "dev" to "prova", "dir" to "prova")).also { ReteBox.consegnata(it.host) }

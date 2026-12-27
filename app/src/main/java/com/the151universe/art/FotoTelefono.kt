@@ -29,7 +29,7 @@ object FotoTelefono {
         }
     }
 
-    /** La foto in JPEG a piena risoluzione, qualità 95, dritta come la si vede (HEIC, AVIF…: il PC non le apre), in un
+    /** La foto in JPEG a piena risoluzione, qualità 95, dritta come la si vede (HEIC, AVIF…: il PC non le apre, #n8h6), in un
      *  file da cancellare dopo. Il trasparente diventa carta bianca. Non si legge → eccezione, il caricamento lo dice. */
     fun inJpeg(ctx: Context, u: Uri): File {
         val f = File.createTempFile("disegno", ".jpg", ctx.cacheDir)

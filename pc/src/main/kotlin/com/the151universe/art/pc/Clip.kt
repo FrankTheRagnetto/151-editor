@@ -3,17 +3,17 @@ package com.the151universe.art.pc
 import java.io.File
 
 /**
- * Le cartelle di clip arrivate dal telefono: finché non hanno un .fcproj sono un «To do» di FilmCraft, poi il
+ * Le cartelle di clip arrivate dal telefono (#ph18, #up20, #fc18): finché non hanno un .fcproj sono un «To do» di FilmCraft, poi il
  * loro progetto. In Material/Uploads/<nome>, le prime in Projects/Video/<nome>. Come si aprono: [montaClip] (Porta.kt).
  */
 const val NUOVO = ".151-editor-nuovo"   // il segno: questa cartella di video viene dal telefono
 private val VIDEO = setOf("mp4", "mov", "m4v", "mkv", "webm", "avi", "3gp")
 
 /** Le cartelle di video arrivate dal telefono (segno [NUOVO], ancora senza .fcproj): voci di FilmCraft da aprire con le clip dentro.
- *  In Projects/Video (i primi) e in Material/Uploads. */
+ *  In Projects/Video (i primi) e in Material/Uploads (#up20). */
 fun daMontare(radice: File, materiale: File? = null): List<Voce> = clipEProgetti(radice, materiale).filter { it.cartella }
 
-/** Come [daMontare], più i .fcproj delle cartelle già aperte in FilmCraft: l'indice li trova solo al giro dopo, così la
+/** Come [daMontare], più i .fcproj delle cartelle già aperte in FilmCraft (#fc18): l'indice li trova solo al giro dopo, così la
  *  scheda non sparisce mai. Chi le unisce all'indice toglie i doppioni per percorso. Una cartella che non si legge lancia. */
 fun clipEProgetti(radice: File, materiale: File? = null): List<Voce> =
     (listOf(File(radice, "Video")) + listOfNotNull(caricamenti(materiale))).flatMap(::figliDi)

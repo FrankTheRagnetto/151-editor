@@ -3,7 +3,7 @@ package com.the151universe.art
 import org.json.JSONObject
 
 /**
- * La tasca, parte pura: l'elenco dei progetti che il PC prepara in `tasca/indice.json` e le richieste che il
+ * La tasca (#ph18), parte pura: l'elenco dei progetti che il PC prepara in `tasca/indice.json` e le richieste che il
  * telefono gli lascia in `tasca/azioni/`. Il telefono non tocca mai Projects: guarda le copie e chiede al PC.
  */
 object TascaDati {
@@ -15,7 +15,7 @@ object TascaDati {
         Porta("Godot", "Games", "godot"),
     )
 
-    /** Cosa si può caricare: per quale programma, come si chiama
+    /** Cosa si può caricare (#up20, 20/12: «choose what app it's gonna be for»): per quale programma, come si chiama
      *  sullo schermo, cosa si sceglie nel selettore. Un tipo nuovo di materiale = una riga qui (e il PC sa già dove metterlo). */
     class Tipo(val programma: String, val titolo: String, val spiega: String, val pezzo: String, val pezzi: String, val disegni: Boolean)
     val TIPI = listOf(
@@ -24,15 +24,15 @@ object TascaDati {
     )
     fun tipo(programma: String) = TIPI.firstOrNull { it.programma == programma }
 
-    /** Stanze solo da guardare: immagine, nome, ✓; niente richieste al PC. */
+    /** Stanze solo da guardare (#gd18, 18/12: «just a viewer thing»): immagine, nome, ✓; niente richieste al PC. */
     fun soloGuarda(programma: String) = programma == "Godot"
 
     /** Questa scheda si guarda e basta: un gioco, uno ancora in arrivo, o un file fuori da Projects e dai caricamenti (le
-     *  «altre» cartelle del PC): lì il PC rifiuta ogni richiesta (Tasca.esegui), offrirla sarebbe una bugia. */
+     *  «altre» cartelle del PC): lì il PC rifiuta ogni richiesta (Tasca.esegui), offrirla sarebbe una bugia (#n8h6). */
     fun soloGuarda(v: Voce) = soloGuarda(v.programma) || v.rel.isEmpty() || v.rel.startsWith("/") ||
         (v.rel.startsWith("../") && v.materiale == null && !v.rel.contains("/Uploads/"))
 
-    /** Perché il tocco non apre niente: una frase vera prima e dopo l'arrivo sul PC (diceva «it opens here in a few
+    /** Perché il tocco non apre niente: una frase vera prima e dopo l'arrivo sul PC (#n8h6: diceva «it opens here in a few
      *  minutes» anche per i video, che sul telefono non si aprono mai). */
     fun perche(v: Voce): String = when {
         v.programma == "FilmCraft" -> "Video projects open on the PC."
@@ -52,14 +52,14 @@ object TascaDati {
     }
 
     /** Una foto di disegno in un formato che il PC non apre (HEIC, HEIF, AVIF, GIF…): il telefono la gira in JPEG. jpg, png e
-     *  webp mai: vanno byte per byte (copia fedele, ogni linea). Tipo e nome muti = com'è. */
+     *  webp mai: vanno byte per byte (scelta: copia fedele, ogni linea). Tipo e nome muti = com'è. */
     fun daConvertire(mime: String?, nome: String?): Boolean {
         val t = mime?.lowercase()?.substringBefore(';')?.trim()?.takeIf { it.startsWith("image/") && it != "image/*" }?.removePrefix("image/")
             ?: nome?.substringAfterLast('.', "")?.lowercase()?.ifEmpty { null } ?: return false
         return t !in setOf("jpeg", "jpg", "pjpeg", "png", "x-png", "webp")
     }
 
-    /** [materiale]: il caricamento a cui appartiene (Material/Uploads/<nome>), [pezzi]: quanti file vi porta. */
+    /** [materiale]: il caricamento a cui appartiene (Material/Uploads/<nome>, #up20), [pezzi]: quanti file vi porta. */
     class Voce(val id: String, val rel: String, val programma: String, val nome: String, val cartella: String,
                val completato: Boolean, val quando: Long, val copia: String?, val anteprima: String?,
                val materiale: String? = null, val pezzi: Int = 0) {
@@ -67,7 +67,7 @@ object TascaDati {
             Voce(id, rel, programma, nome, cartella, completato, quando, copia, anteprima, materiale, pezzi)
     }
 
-    /** Una richiesta già scritta per il PC e già vera sullo schermo («Move to Trash» deve togliere la scheda subito).
+    /** Una richiesta già scritta per il PC e già vera sullo schermo (#ap18: «Move to Trash» deve togliere la scheda subito).
      *  Si applica a ogni indice che arriva, finché il PC non dice com'è finita ([finita]): niente scheda che torna indietro.
      *  [nome]: come si chiamava la scheda, per dire un rifiuto. [file]: il nome del file in tasca/azioni/, la chiave del suo esito.
      *  [scritta]: è arrivata sulla Box; solo queste si salvano ([jsonAttese]). */
@@ -146,7 +146,7 @@ object TascaDati {
     class Indice(val aggiornato: Long, val voci: List<Voce>, val esiti: List<Esito>? = null)
 
     /**
-     * Materiale appena caricato che il PC non ha ancora messo nell'indice: sullo schermo SUBITO, fra i
+     * Materiale appena caricato che il PC non ha ancora messo nell'indice (#dnh8, #up20): sullo schermo SUBITO, fra i
      * caricamenti, con la prima foto (o un fotogramma) del telefono come anteprima ([anteprima] = file in cache). Esce quando
      * il PC dà l'esito della sua [cartella] in tasca/caricati/ (unica: due «Isola» di fila escono ognuna col suo), o dopo 7
      * giorni. Senza esiti (PC vecchio) o senza cartella (caricato prima della 0.69): quando l'indice ha un caricamento con
@@ -209,19 +209,29 @@ object TascaDati {
 
     enum class Filtro(val nome: String) { DAFARE("To do"), COMPLETATI("Completed"), TUTTI("All") }
 
-    /** Le schede di una stanza; la ricerca guarda il percorso e il nome sulla scheda, come il PC (Stanza.kt). */
+    /** Le schede di una stanza; la ricerca guarda il percorso e il nome sulla scheda, come il PC (Stanza.kt, #n8h6). */
     fun libreria(i: Indice, programma: String, filtro: Filtro, cerca: String = ""): List<Voce> =
         i.voci.filter { it.programma == programma }
             .filter { filtro == Filtro.TUTTI || (filtro == Filtro.COMPLETATI) == it.completato }
             .filter { cerca.isBlank() || cerca.trim().let { q -> it.rel.contains(q, ignoreCase = true) || it.nome.contains(q, ignoreCase = true) } }
             .sortedByDescending { it.quando }
 
+    /** Filtro o ricerca non lasciano schede: una ricerca senza risultati lo dice; se quel che si cerca c'è sotto l'altro filtro
+     *  ([altrove] quanti) lo dice, come il PC (Stanza.kt `fraseNiente`, #n8h6). */
+    fun niente(cerca: String, filtro: Filtro = Filtro.TUTTI, altrove: Int = 0): String {
+        if (cerca.isBlank()) return "Nothing here."
+        val q = cerca.trim()
+        if (altrove == 0 || filtro == Filtro.TUTTI) return "No project matches “$q”."
+        val altro = if (filtro == Filtro.DAFARE) Filtro.COMPLETATI else Filtro.DAFARE
+        return "No project matches “$q” in ${filtro.nome}: $altrove in ${altro.nome}."
+    }
+
     /** Che visore serve per la copia: «3d», «immagine», «pdf», o null (nessuna copia: solo il nome). */
     fun visore(v: Voce): String? = when (v.copia?.substringAfterLast('.')?.lowercase()) {
         "glb" -> "3d"; "gif", "png", "jpg", "webp" -> "immagine"; "pdf" -> "pdf"; "zip" -> "gioco"; else -> null
     }
 
-    /** Un file del gioco si chiede per nome semplice (index.js, index.wasm…): mai una cartella, mai «..». */
+    /** Un file del gioco si chiede per nome semplice (index.js, index.wasm…): mai una cartella, mai «..» (#gd4p). */
     fun nomeDiGioco(nome: String) = nome.isNotEmpty() && !nome.startsWith(".") && nome.all { it.isLetterOrDigit() || it in "._-" }
 
     /** Il tipo con cui il visore lo dà al gioco: il .wasm col suo, o il motore non parte. */
@@ -250,12 +260,12 @@ object TascaDati {
     }.getOrDefault(false)
 
     /**
-     * La misura in cui l'anteprima si disegna nella scheda:
+     * La misura in cui l'anteprima si disegna nella scheda (#vw18, S24 18/12: «some previews are blurry… very small pictures»):
      * mai ingrandita col filtro. Pixel art (Aseprite) = il multiplo intero più grande che entra (pixel netti, tutti uguali);
      * il resto resta com'è e la scheda la rimpicciolisce soltanto (CENTER_INSIDE): è il PC a farla grande abbastanza.
      */
     /** Un'anteprima più grande di [LATO_ANTEPRIMA] px per lato si legge un punto ogni N (potenza di 2, come vuole Android): intera
-     *  occuperebbe più memoria di quanta Android ne dà a un'immagine e l'app si chiudeva (DesignCraft, uno striscione).
+     *  occuperebbe più memoria di quanta Android ne dà a un'immagine e l'app si chiudeva (DesignCraft, uno striscione, #n8h6).
      *  Fino al tetto resta 1: la pixel art non perde un punto. */
     fun unoOgni(w: Int, h: Int): Int { var n = 1; while (w / n > LATO_ANTEPRIMA || h / n > LATO_ANTEPRIMA) n *= 2; return n }
     const val LATO_ANTEPRIMA = 2048

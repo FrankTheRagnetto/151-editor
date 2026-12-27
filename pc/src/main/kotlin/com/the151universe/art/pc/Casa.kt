@@ -32,7 +32,7 @@ fun Casa(voci: List<Voce>, apri: (Programma) -> Unit) {
     val conta = remember(voci) { voci.groupingBy { stanzaDi(it) }.eachCount() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // quante per fila: sei se restano leggibili, altrimenti la disposizione in cui escono più grandi stando TUTTE nella finestra, in largo e in alto
-        // (a 1366×768 con Plasma al 150% tre per fila non ci stavano in altezza: se ne vedevano 3 su 6)
+        // (a 1366×768 con Plasma al 150% tre per fila non ci stavano in altezza: se ne vedevano 3 su 6, #n8h6)
         fun larga(n: Int): Dp { val file = (PORTE.size + n - 1) / n
             // 1 dp in meno per fila: l'altezza di ogni porta si arrotonda al pixel, e due file perdevano il bordo di sotto (2 px)
             return minOf((maxWidth - FRA * (n - 1)) / n, ((maxHeight - FRA * (file - 1)) / file - 1.dp) * RAPPORTO) }

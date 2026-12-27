@@ -20,7 +20,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The MIT License above covers the code of 151 Editor only. LAME, in
-app/src/main/cpp/lame/, is licensed under the GNU LGPL (see its COPYING file);
-each font in app/src/main/assets/font/ keeps its own license, in
-app/src/main/assets/font/licenze/.
+The MIT License above covers the code of 151 Editor only. model-viewer, in
+app/src/main/assets/tasca/model-viewer.min.js, is licensed under the Apache
+License 2.0 (Google LLC); the program icons in app/src/main/assets/tasca/
+belong to their programs and are used only to label the rooms.

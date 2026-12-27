@@ -12,10 +12,10 @@ import java.io.ByteArrayInputStream
 import java.io.IOException
 
 /**
- * Il materiale del telefono verso la tasca: `tasca/caricati/<nome>-<unico>/<file>`, i segni (col nome vero in
- * [NOME]), poi `.pronto`. Una cartella per caricamento: due con lo stesso nome non si toccano. Il PC lo porta in
+ * Il materiale del telefono verso la tasca (#ph18, #up20): `tasca/caricati/<nome>-<unico>/<file>`, i segni (col nome vero in
+ * [NOME]), poi `.pronto`. Una cartella per caricamento: due con lo stesso nome non si toccano (#n8h6). Il PC lo porta in
  * Material/Uploads/<nome>/ (video in FilmCraft, foto di disegni col segno [DISEGNI] in PhotoCraft). A flusso (un video da 1 GB non entra in memoria:
- * BoxFile.putAtomic vuole i byte interi, quindi qui una connessione a parte con
+ * BoxFile.putAtomic vuole i byte interi, ed è gemello di quello di 151 Health, quindi qui una connessione a parte con
  * le STESSE regole di BoxFile: chiave, known_hosts stretti, solo publickey, porta 23 e poi la riserva 22).
  * Ogni clip prima come `.part`, rinominata solo intera: il PC non vede mai un video a metà.
  * Una foto di disegno va com'è, byte per byte; solo i formati che il PC non apre (HEIC…) si girano in JPEG ([FotoTelefono]).
@@ -23,9 +23,9 @@ import java.io.IOException
 object TascaCarica {
     /** Lo stesso nome di `DISEGNI` in Tasca.kt del PC (il muro di test.sh li confronta). */
     const val DISEGNI = ".151-editor-disegni"
-    /** Il caricamento è materiale: il PC lo mette in Material/Uploads/<nome>; dentro, il programma. Uguale in Tasca.kt. */
+    /** Il caricamento è materiale (#up20): il PC lo mette in Material/Uploads/<nome>; dentro, il programma. Uguale in Tasca.kt. */
     const val MATERIALE = ".151-editor-materiale"
-    /** Dentro, il nome vero del caricamento: quello della cartella porta in più un pezzo unico. Uguale in Tasca.kt. */
+    /** Dentro, il nome vero del caricamento: quello della cartella porta in più un pezzo unico (#n8h6). Uguale in Tasca.kt. */
     const val NOME = ".151-editor-nome"
 
     /** La cartella di un caricamento in tasca/caricati/: mai la stessa per due caricamenti, anche con lo stesso nome. */
@@ -90,7 +90,7 @@ object TascaCarica {
             for ((i, u) in clip.withIndex()) {
                 val nome0 = cr.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
                 val girata = if (disegni && TascaDati.daConvertire(cr.getType(u), nome0)) FotoTelefono.inJpeg(ctx, u) else null
-                // il selettore di foto dà il numero interno («15180.jpg»): un disegno prende il nome del progetto
+                // il selettore di foto dà il numero interno («15180.jpg»): un disegno prende il nome del progetto (#r2zh)
                 var nome = TascaDati.nomeFile(if (disegni) nomeDisegno(progetto, if (girata != null) "foto.jpg" else nome0, i, clip.size) else nome0 ?: "clip ${i + 1}.mp4")
                 while (!usati.add(nome)) nome = "${i + 1}-$nome"
                 val part = "$cartella/.$nome.part"
