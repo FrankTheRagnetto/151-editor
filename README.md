@@ -6,10 +6,10 @@ Part of The 151 Universe family of apps.
 
 ## Download
 
-From the [latest release](https://github.com/FrankTheRagnetto/151-editor/releases/latest):
+From the [latest release](https://github.com/the151universe/151-editor/releases/latest):
 
-- **Linux (x64)**: [151-editor-linux-x64.tar.gz](https://github.com/FrankTheRagnetto/151-editor/releases/latest/download/151-editor-linux-x64.tar.gz) – unpack it and run `./151-editor` (Java is included), then choose the folder where your projects live.
-- **Android**: [151-editor.apk](https://github.com/FrankTheRagnetto/151-editor/releases/latest/download/151-editor.apk)
+- **Linux (x64)**: [151-editor-linux-x64.tar.gz](https://github.com/the151universe/151-editor/releases/latest/download/151-editor-linux-x64.tar.gz) – unpack it and run `./151-editor` (Java is included), then choose the folder where your projects live.
+- **Android**: [151-editor.apk](https://github.com/the151universe/151-editor/releases/latest/download/151-editor.apk)
 
 **Android** – download the APK on the phone, open it and allow your browser to install apps when Android asks. If you already have a copy of this app that you built yourself, uninstall it first: Android does not update an app signed with a different key. Release APKs are signed with the certificate SHA-256 `BA:F6:6C:75:55:C0:EE:8A:72:ED:FF:86:93:2B:78:A5:97:37:A5:8E:F8:B0:FE:D2:27:D2:D9:D6:8C:64:8F:B1` (`apksigner verify --print-certs <file>.apk`).
 
